@@ -610,7 +610,7 @@ def on_startup() -> None:
 
 
 def _refresh_existing_file_inspections() -> None:
-    """Re-inspects existing uploaded PDF/AI files once when inspector logic is upgraded (inspector_v < 4)."""
+    """Re-inspects existing uploaded PDF/AI files once when inspector logic is upgraded (inspector_v < 5)."""
     conn = get_db()
     cur = conn.cursor()
     cur.execute("SELECT * FROM job_files ORDER BY id ASC")
@@ -621,7 +621,7 @@ def _refresh_existing_file_inspections() -> None:
             old_insp = json.loads(r["inspection_json"] or "{}")
         except Exception:
             old_insp = {}
-        if old_insp.get("inspector_v") == 4:
+        if old_insp.get("inspector_v") == 5:
             continue
         rel_stored = (r["stored_path"] or "").lstrip("/").replace("/", os.sep)
         rel_preview = (r["preview_path"] or "").lstrip("/").replace("/", os.sep)
@@ -1186,6 +1186,10 @@ def get_job_detail(job_id: int) -> Dict[str, Any]:
     for r in cur.fetchall():
         d = dict(r)
         d["inspection"] = json.loads(d["inspection_json"])
+        ext = os.path.splitext(d.get("stored_path") or d.get("filename") or "")[1].lower()
+        d["original_url"] = d.get("stored_path") or d.get("preview_path")
+        d["file_ext"] = ext
+        d["is_vector_pdf"] = ext in (".pdf", ".ai")
         all_files.append(d)
         if d["stage"] not in stage_latest:
             stage_latest[d["stage"]] = d
@@ -1549,6 +1553,7 @@ def get_file_separation_preview(
     file_id: int,
     plate: str,
     mode: str = "ink",
+    dpi: int = 360,
 ) -> Dict[str, Any]:
     """
     Renders and returns an isolated Color Separation plate preview (e.g., Spot Color 'Coklat Tua',
@@ -1573,7 +1578,8 @@ def get_file_separation_preview(
         raise HTTPException(status_code=404, detail="File fisik tidak ditemukan di server.")
 
     disp_mode = "black" if mode.strip().lower() == "black" else "ink"
-    plate_slug = hashlib.md5(f"{file_id}:{plate_clean.lower()}:{disp_mode}:v2".encode("utf-8")).hexdigest()[:10]
+    dpi_clamped = max(150, min(int(dpi or 360), 600))
+    plate_slug = hashlib.md5(f"{file_id}:{plate_clean.lower()}:{disp_mode}:{dpi_clamped}:v3".encode("utf-8")).hexdigest()[:10]
     job_dir = os.path.join(UPLOADS_DIR, f"job_{job_id}")
     os.makedirs(job_dir, exist_ok=True)
     sep_filename = f"sep_{file_id}_{plate_slug}.png"
@@ -1586,6 +1592,7 @@ def get_file_separation_preview(
             abs_sep_path,
             plate_clean,
             display_mode=disp_mode,
+            dpi=dpi_clamped,
         )
         return {
             **meta,

@@ -7,7 +7,7 @@
   <title>PrepressQC Studio — Sistem Pemeriksaan File Artwork &amp; Checklist Otomatis</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261123a" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261123c" />
   <link rel="shortcut icon" href="../assets/LogoPP.jpg" type="image/x-icon">
   <script>
     (function () {
@@ -65,54 +65,50 @@
     </div>
   </div>
 
-  <!-- Top Navigation Header (Creatio / Nixtio Single-Row Pill Bar) -->
+  <!-- Top Navigation Header (Balanced 3-Zone Single-Row Floating Bar) -->
   <header class="top-header">
     <div class="brand-group">
-      <button type="button" class="btn btn-outline" id="toggleJobDrawerBtn" onclick="toggleJobSidebar()" title="Buka / Tutup Daftar Job">
-        <i data-lucide="panel-left" class="lucide-inline" style="width:16px;height:16px;"></i>
+      <div class="brand-logo"><i data-lucide="layers" class="lucide-inline" style="width:15px;height:15px;"></i> PrepressQC</div>
+      <button type="button" class="btn btn-sm btn-outline" id="toggleJobDrawerBtn" onclick="toggleJobSidebar()" title="Buka / Tutup Daftar Job">
+        <i data-lucide="panel-left" class="lucide-inline" style="width:15px;height:15px;"></i>
         <span>Daftar Job</span>
         <span class="badge badge-info" id="navJobCountBadge" style="padding:1px 7px; font-size:10.5px;">0</span>
       </button>
-      <div class="brand-logo"><i data-lucide="layers" class="lucide-inline" style="width:16px;height:16px;"></i> PrepressQC</div>
-      <span class="brand-subtitle">Divisi Prepress &amp; Design</span>
     </div>
 
-    <div class="header-controls">
-      <nav class="top-pill-nav" id="topPillNav">
-        <button class="top-nav-item active" data-tab="inspector" onclick="switchTab('inspector')"><i data-lucide="scan-search" class="lucide-inline" style="width:15px;height:15px;"></i> Inspeksi File</button>
-        <button class="top-nav-item" data-tab="comparator" onclick="switchTab('comparator')"><i data-lucide="git-compare" class="lucide-inline" style="width:15px;height:15px;"></i> Perbandingan Visual</button>
-        <button class="top-nav-item" data-tab="checklist" onclick="switchTab('checklist')"><i data-lucide="clipboard-check" class="lucide-inline" style="width:15px;height:15px;"></i> Checklist</button>
-        <button class="top-nav-item" data-tab="approval" onclick="switchTab('approval')"><i data-lucide="shield-check" class="lucide-inline" style="width:15px;height:15px;"></i> Approval</button>
-        <button class="top-nav-item" data-tab="audit" onclick="switchTab('audit')"><i data-lucide="history" class="lucide-inline" style="width:15px;height:15px;"></i> Riwayat</button>
-      </nav>
+    <nav class="top-pill-nav" id="topPillNav">
+      <button class="top-nav-item active" data-tab="inspector" onclick="switchTab('inspector')"><i data-lucide="scan-search" class="lucide-inline" style="width:14px;height:14px;"></i> Inspeksi File</button>
+      <button class="top-nav-item" data-tab="comparator" onclick="switchTab('comparator')"><i data-lucide="git-compare" class="lucide-inline" style="width:14px;height:14px;"></i> Perbandingan Visual</button>
+      <button class="top-nav-item" data-tab="checklist" onclick="switchTab('checklist')"><i data-lucide="clipboard-check" class="lucide-inline" style="width:14px;height:14px;"></i> Checklist</button>
+      <button class="top-nav-item" data-tab="approval" onclick="switchTab('approval')"><i data-lucide="shield-check" class="lucide-inline" style="width:14px;height:14px;"></i> Approval</button>
+      <button class="top-nav-item" data-tab="audit" onclick="switchTab('audit')"><i data-lucide="history" class="lucide-inline" style="width:14px;height:14px;"></i> Riwayat</button>
+    </nav>
 
+    <div class="header-controls">
+      <button class="btn btn-sm btn-primary" onclick="openCreateJobModal()">
+        <i data-lucide="plus" class="lucide-inline" style="width:14px;height:14px;"></i>
+        <span>Job Baru</span>
+      </button>
+      <button class="btn btn-sm btn-outline" onclick="openTemplateModal()" title="Master Standar Item Checklist">
+        <i data-lucide="settings" class="lucide-inline" style="width:14px;height:14px;"></i>
+        <span>Template</span>
+      </button>
+      <button class="btn btn-sm btn-outline" onclick="openGuideModal()" title="Panduan Penggunaan Website PrepressQC">
+        <i data-lucide="book-open" class="lucide-inline" style="width:14px;height:14px;"></i>
+        <span>Panduan</span>
+      </button>
       <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Ganti Tema Light / Dark">
-        <i data-lucide="moon" class="lucide-inline" style="width:15px;height:15px;"></i>
+        <i data-lucide="moon" class="lucide-inline" style="width:14px;height:14px;"></i>
         <span id="themeToggleLabel">Dark</span>
       </button>
 
       <div class="user-switcher" title="Akun yang sedang login">
-        <i data-lucide="user-check" class="lucide-inline" style="width:15px;height:15px; color:var(--accent);"></i>
-        <span style="font-size:12.5px; font-weight:600; color:var(--navy); padding: 4px 6px;" id="loggedInUserBadge">
-          Dio (Kepala Prepress)
-        </span>
-        <button class="btn btn-sm btn-outline" style="padding:4px 10px; font-size:11.5px;" onclick="handleLogout()">
-          <i data-lucide="log-out" class="lucide-inline" style="width:13px;height:13px;"></i> Keluar
+        <i data-lucide="user-check" class="lucide-inline" style="width:14px;height:14px; color:var(--accent);"></i>
+        <span class="user-badge-text" id="loggedInUserBadge">Dio (Kepala Prepress)</span>
+        <button class="btn btn-sm btn-outline" style="padding:3px 9px; font-size:11px; height:26px;" onclick="handleLogout()" title="Keluar dari sesi">
+          <i data-lucide="log-out" class="lucide-inline" style="width:12px;height:12px;"></i> Keluar
         </button>
       </div>
-
-      <button class="btn btn-outline" onclick="openGuideModal()" title="Panduan Penggunaan Website PrepressQC">
-        <i data-lucide="book-open" class="lucide-inline" style="width:15px;height:15px;"></i>
-        <span>Panduan</span>
-      </button>
-      <button class="btn btn-outline" onclick="openTemplateModal()">
-        <i data-lucide="settings" class="lucide-inline" style="width:15px;height:15px;"></i>
-        <span>Template</span>
-      </button>
-      <button class="btn btn-primary" onclick="openCreateJobModal()">
-        <i data-lucide="plus" class="lucide-inline" style="width:15px;height:15px;"></i>
-        <span>Job Baru</span>
-      </button>
     </div>
   </header>
 
@@ -853,7 +849,14 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <script src="/static/app.js?v=20261123a"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <script src="/static/app.js?v=20261123c"></script>
 </body>
 
 </html>

@@ -146,8 +146,8 @@ svg.lucide {
 }
 
 .theme-toggle-btn {
-  height: 38px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 11px;
   border-radius: 99px;
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
@@ -156,8 +156,8 @@ svg.lucide {
   color: var(--text-strong);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 5px;
+  font-size: 12px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -199,37 +199,39 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
+  gap: 10px;
+  flex-wrap: nowrap;
+  padding: 8px 14px;
   background: var(--glass);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
-  border-radius: 99px;
+  border-radius: 22px;
   box-shadow: var(--shadow-md);
 }
 
 .brand-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .brand-logo {
-  height: 40px;
-  padding: 0 18px;
+  height: 34px;
+  padding: 0 14px;
   border-radius: 99px;
   border: 1.5px solid var(--border-strong);
   background: var(--surface-elevated);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--navy);
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .brand-title {
@@ -239,7 +241,7 @@ a {
 }
 
 .brand-subtitle {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-secondary);
   font-weight: 500;
 }
@@ -247,11 +249,12 @@ a {
 .top-pill-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   background: var(--surface-elevated);
   border: 1px solid var(--border);
-  padding: 4px;
+  padding: 3px;
   border-radius: 99px;
+  flex-shrink: 0;
 }
 
 .top-nav-item {
@@ -259,16 +262,16 @@ a {
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  padding: 8px 15px;
+  padding: 6px 12px;
   border-radius: 99px;
   cursor: pointer;
   transition: all 0.16s ease;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .top-nav-item:hover {
@@ -286,18 +289,39 @@ a {
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .user-switcher {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: var(--surface-elevated);
   border: 1px solid var(--border);
-  padding: 4px 6px 4px 14px;
+  padding: 3px 5px 3px 10px;
   border-radius: 99px;
+  height: 34px;
+}
+
+.user-badge-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+  padding: 0 4px;
+  white-space: nowrap;
+  max-width: 155px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1320px) {
+  .top-header {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
 }
 
 .user-switcher label {
@@ -1065,6 +1089,15 @@ a {
   height: auto;
   max-height: 560px;
   pointer-events: none;
+}
+.artwork-stage-wrapper canvas.pdf-vector-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  border-radius: inherit;
 }
 
 .trim-guide-overlay {

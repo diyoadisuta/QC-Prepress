@@ -1,0 +1,8 @@
+{
+  "esversion": 9,
+  "browser": true,
+  "devel": true,
+  "asi": false,
+  "undef": false,
+  "unused": false
+}

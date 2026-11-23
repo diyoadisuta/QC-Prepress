@@ -1,3 +1,4 @@
+/* jshint esversion: 9, browser: true, devel: true */
 // PrepressQC Studio Frontend Controller
 const state = {
   users: [],
@@ -115,21 +116,23 @@ async function initAuthAndLoad() {
     try {
       const parsed = JSON.parse(savedRaw);
       const validUser = state.users.find(
-        (u) => u.username === parsed?.user?.username
+        (u) => u.username === (parsed && parsed.user && parsed.user.username)
       );
       if (validUser) {
         state.activeUser = validUser;
-        document.getElementById('loginScreen')?.classList.add('hidden');
+        const loginEl = document.getElementById('loginScreen');
+        if (loginEl) loginEl.classList.add('hidden');
         updateWelcomeName();
         await refreshAllData();
         return;
       }
-    } catch (_) {
+    } catch (err) {
       localStorage.removeItem('qc_prepress_auth');
     }
   }
   // Not logged in yet -> show Login Screen
-  document.getElementById('loginScreen')?.classList.remove('hidden');
+  const loginEl = document.getElementById('loginScreen');
+  if (loginEl) loginEl.classList.remove('hidden');
 }
 
 function fillLoginQuick(username, password) {
@@ -143,8 +146,10 @@ function fillLoginQuick(username, password) {
 
 async function handleLoginSubmit(event) {
   if (event) event.preventDefault();
-  const username = (document.getElementById('loginUsername')?.value || '').trim();
-  const password = (document.getElementById('loginPassword')?.value || '').trim();
+  const uEl = document.getElementById('loginUsername');
+  const pEl = document.getElementById('loginPassword');
+  const username = (uEl && uEl.value ? uEl.value : '').trim();
+  const password = (pEl && pEl.value ? pEl.value : '').trim();
   const errBox = document.getElementById('loginErrorBox');
   if (errBox) errBox.style.display = 'none';
 
@@ -156,7 +161,8 @@ async function handleLoginSubmit(event) {
     });
     state.activeUser = res.user;
     localStorage.setItem('qc_prepress_auth', JSON.stringify(res));
-    document.getElementById('loginScreen')?.classList.add('hidden');
+    const loginEl = document.getElementById('loginScreen');
+    if (loginEl) loginEl.classList.add('hidden');
     updateWelcomeName();
     showToast(
       `Selamat datang, <strong>${res.user.full_name}</strong> (${res.user.role_label})!`,
@@ -176,7 +182,8 @@ function handleLogout() {
   state.activeUser = null;
   const pInput = document.getElementById('loginPassword');
   if (pInput) pInput.value = '';
-  document.getElementById('loginScreen')?.classList.remove('hidden');
+  const loginEl = document.getElementById('loginScreen');
+  if (loginEl) loginEl.classList.remove('hidden');
   showToast('Anda telah keluar dari sesi.', 'info');
 }
 
@@ -288,15 +295,19 @@ function statusBadgeHtml(status) {
 }
 
 function openJobSidebar() {
-  document.getElementById('jobSidebarDrawer')?.classList.add('open');
-  document.getElementById('jobDrawerBackdrop')?.classList.add('open');
+  const drawerEl = document.getElementById('jobSidebarDrawer');
+  const backdropEl = document.getElementById('jobDrawerBackdrop');
+  if (drawerEl) drawerEl.classList.add('open');
+  if (backdropEl) backdropEl.classList.add('open');
   const searchEl = document.getElementById('jobSearchInput');
   if (searchEl) setTimeout(() => searchEl.focus(), 120);
 }
 
 function closeJobSidebar() {
-  document.getElementById('jobSidebarDrawer')?.classList.remove('open');
-  document.getElementById('jobDrawerBackdrop')?.classList.remove('open');
+  const drawerEl = document.getElementById('jobSidebarDrawer');
+  const backdropEl = document.getElementById('jobDrawerBackdrop');
+  if (drawerEl) drawerEl.classList.remove('open');
+  if (backdropEl) backdropEl.classList.remove('open');
 }
 
 function toggleJobSidebar() {
@@ -316,7 +327,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 function renderJobList() {
-  const q = (document.getElementById('jobSearchInput')?.value || '').toLowerCase().trim();
+  const searchInputEl = document.getElementById('jobSearchInput');
+  const q = (searchInputEl && searchInputEl.value ? searchInputEl.value : '').toLowerCase().trim();
   const filtered = state.jobs.filter((j) => {
     if (!q) return true;
     return (
@@ -368,7 +380,7 @@ function renderJobList() {
           <div class="job-cust">${j.customer_name} • <strong>${j.item_code}</strong></div>
           <div class="stage-pills">${stagePills}</div>
           <div class="progress-row">
-            <span>Checklist: ${j.checklist_forms_signed ?? 0}/3 Form (Awal &bull; OneUp &bull; Akhir)</span>
+            <span>Checklist: ${j.checklist_forms_signed !== undefined && j.checklist_forms_signed !== null ? j.checklist_forms_signed : 0}/3 Form (Awal &bull; OneUp &bull; Akhir)</span>
             ${
               j.open_annotations > 0
                 ? `<span style="color:var(--danger); font-weight:700; display:inline-flex; align-items:center; gap:3px;">${icon('alert-triangle', 12)} ${j.open_annotations} Pin Masalah</span>`
@@ -376,7 +388,7 @@ function renderJobList() {
             }
           </div>
           <div class="progress-bar">
-            <div class="progress-fill" style="width: ${Math.round(((j.checklist_forms_signed ?? 0) / 3) * 100)}%;"></div>
+            <div class="progress-fill" style="width: ${Math.round((((j.checklist_forms_signed !== undefined && j.checklist_forms_signed !== null ? j.checklist_forms_signed : 0)) / 3) * 100)}%;"></div>
           </div>
         </div>
       `;
@@ -421,7 +433,7 @@ function renderWorkspace() {
 
   const formsMap = detail.checklist_forms || {};
   const signedFormsCount = ['AWAL', 'ONEUP', 'AKHIR'].filter(
-    (k) => formsMap[k]?.desainer_name || formsMap[k]?.reviewer_name
+    (k) => (formsMap[k] && formsMap[k].desainer_name) || (formsMap[k] && formsMap[k].reviewer_name)
   ).length;
 
   document.querySelectorAll('#topPillNav .top-nav-item').forEach((btn) => {
@@ -532,9 +544,9 @@ function renderInspectorTab(container) {
         `;
       }
       const insp = f.inspection || {};
-      const tw = insp.trim_box_mm?.width ?? '-';
-      const th = insp.trim_box_mm?.height ?? '-';
-      const bl = insp.detected_bleed_mm ?? 0;
+      const tw = insp.trim_box_mm && insp.trim_box_mm.width !== undefined ? insp.trim_box_mm.width : '-';
+      const th = insp.trim_box_mm && insp.trim_box_mm.height !== undefined ? insp.trim_box_mm.height : '-';
+      const bl = insp.detected_bleed_mm !== undefined && insp.detected_bleed_mm !== null ? insp.detected_bleed_mm : 0;
       const cs = (insp.color_spaces || [])
         .map((c) => (c === 'Spot/Separation' ? 'Spot' : c))
         .join(' + ');
@@ -583,7 +595,7 @@ function renderInspectorTab(container) {
             <div style="display:flex; justify-content:space-between; gap:8px;"><span>Ukuran Trim</span><strong>${tw} &times; ${th} mm</strong></div>
             <div style="display:flex; justify-content:space-between; gap:8px;"><span>Area Bleed</span><strong>${bl} mm</strong></div>
             <div style="display:flex; justify-content:space-between; gap:8px;"><span>Mode Warna</span><strong style="text-align:right; ${insp.has_rgb ? 'color:var(--danger);' : 'color:var(--success);'}">${cs} (${insp.spot_color_count || 0} Spot)</strong></div>
-            <div style="display:flex; justify-content:space-between; gap:8px;"><span>DPI &amp; Temuan</span><strong>${insp.min_dpi ?? 'Vector'} DPI &bull; <span style="${stageAnnotations.length > 0 ? 'color:var(--danger);' : 'color:var(--success);'}">${stageAnnotations.length} Pin</span></strong></div>
+            <div style="display:flex; justify-content:space-between; gap:8px;"><span>DPI &amp; Temuan</span><strong>${insp.min_dpi !== undefined && insp.min_dpi !== null ? insp.min_dpi : 'Vector'} DPI &bull; <span style="${stageAnnotations.length > 0 ? 'color:var(--danger);' : 'color:var(--success);'}">${stageAnnotations.length} Pin</span></strong></div>
           </div>
           <div style="display:flex; gap:6px; margin-top:6px;">
             <button class="btn btn-sm btn-outline" style="flex:1;" onclick="triggerStageUpload(event, '${st}')" title="Unggah file baru atau revisi">
@@ -626,8 +638,8 @@ function renderInspectorTab(container) {
     rightParamsHtml = `<div class="panel-card"><div class="panel-card-body">Menunggu file diunggah...</div></div>`;
   } else {
     const insp = activeFile.inspection || {};
-    const mediaW = insp.media_box_mm?.width || 120;
-    const mediaH = insp.media_box_mm?.height || 180;
+    const mediaW = (insp.media_box_mm && insp.media_box_mm.width) || 120;
+    const mediaH = (insp.media_box_mm && insp.media_box_mm.height) || 180;
     const bleedMm = insp.detected_bleed_mm || 0;
 
     // Trim guide inset % if bleed > 0
@@ -660,11 +672,25 @@ function renderInspectorTab(container) {
     const activeSep =
       state.activeSeparation && state.activeSeparation.fileId === activeFile.id
         ? state.activeSeparation
-        : { fileId: activeFile.id, plate: null, mode: 'ink', imageUrl: null, coveragePct: null, hexColor: null, loading: false };
+        : { fileId: activeFile.id, plate: null, mode: 'ink', imageUrl: null, coveragePct: null, hexColor: null, renderDpi: 360, loading: false };
     const isSepActive = Boolean(activeSep.plate && activeSep.imageUrl);
+    const originalFileUrl = activeFile.original_url || activeFile.stored_path || activeFile.preview_path;
+    const isVectorPdf = Boolean(
+      activeFile.is_vector_pdf ||
+      /\.(pdf|ai)$/i.test(activeFile.filename || '') ||
+      /\.(pdf|ai)$/i.test(originalFileUrl || '')
+    );
+    const useNativePdfVector = Boolean(!isSepActive && isVectorPdf && originalFileUrl);
+    const previewDpiLabel = isSepActive
+      ? `Separasi ${activeSep.renderDpi || 360} DPI`
+      : useNativePdfVector
+      ? `Vector PDF Native (${insp.preview_dpi || 450} DPI HD)`
+      : `Resolusi Asli (${insp.preview_dpi || 300} DPI)`;
     const canvasImgSrc = isSepActive
       ? `${activeSep.imageUrl}${activeSep.cacheStamp ? `?t=${activeSep.cacheStamp}` : ''}`
-      : `${activeFile.preview_path}?v=${activeFile.version || 1}`;
+      : (!isVectorPdf && originalFileUrl && /\.(png|jpe?g|webp)$/i.test(originalFileUrl) && !insp.has_icc_profile && !(insp.color_spaces || []).includes('CMYK'))
+      ? `${originalFileUrl}?v=${activeFile.version || 1}`
+      : `${activeFile.preview_path}?v=${activeFile.version || 1}_hd5`;
 
     const cmykPlates = [
       { name: 'Cyan', color: '#00A8E8' },
@@ -723,6 +749,12 @@ function renderInspectorTab(container) {
                       .join('')}
                    </select>`
                 : `<span class="badge badge-info">${activeFile.filename} (v${activeFile.version})</span>`
+            }
+            <span class="badge badge-pass" id="canvasQualityBadge" title="Preview dirender secara Vektor / High-DPI tanpa penurunan kualitas saat di-zoom">${icon('sparkles', 11)} ${previewDpiLabel}</span>
+            ${
+              originalFileUrl
+                ? `<a href="${originalFileUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-outline" title="Buka file asli (${escapeAttr(activeFile.filename)}) di tab baru tanpa konversi">${icon('external-link', 13)} File Asli</a>`
+                : ''
             }
             <button
               class="btn btn-sm ${state.pinModeActive ? 'btn-danger' : 'btn-outline'}"
@@ -793,7 +825,20 @@ function renderInspectorTab(container) {
             style="transform: translate(${state.canvasPanX}px, ${state.canvasPanY}px) scale(${state.canvasZoom});"
             onclick="onArtworkCanvasClick(event)"
           >
-            <img src="${canvasImgSrc}" alt="Preview ${state.selectedStage}" draggable="false" />
+            <img
+              id="inspectorPreviewImg"
+              src="${canvasImgSrc}"
+              alt="Preview ${state.selectedStage}"
+              draggable="false"
+              onload="onInspectorImageLoaded()"
+            />
+            <canvas
+              id="inspectorPdfCanvas"
+              class="pdf-vector-canvas"
+              style="display:${useNativePdfVector ? 'block' : 'none'};"
+              data-pdf-url="${useNativePdfVector ? escapeAttr(originalFileUrl) : ''}"
+              data-file-id="${activeFile.id}"
+            ></canvas>
             ${
               state.showTrimGuide && bleedMm > 0
                 ? `<div class="trim-guide-overlay" style="left:${insetLeftPct}%; top:${insetTopPct}%; right:${insetLeftPct}%; bottom:${insetTopPct}%;" title="Garis Potong TrimBox (Bleed ${bleedMm}mm)"></div>`
@@ -810,7 +855,7 @@ function renderInspectorTab(container) {
       ? `<span style="color:var(--success);">100% Outlined / Kurva (0 Font Aktif)</span>`
       : insp.all_fonts_safe
       ? `<span style="color:var(--success);">${insp.font_count} Font (100% Embedded)</span>`
-      : `<span style="color:var(--danger);">${insp.unembedded_fonts?.length} Font TIDAK Embedded!</span>`;
+      : `<span style="color:var(--danger);">${insp.unembedded_fonts ? insp.unembedded_fonts.length : 0} Font TIDAK Embedded!</span>`;
 
     const pinItemsHtml =
       stagePins.length === 0
@@ -877,11 +922,11 @@ function renderInspectorTab(container) {
             <div class="param-grid">
               <div class="param-item">
                 <div class="param-label">Ukuran TrimBox (Bersih)</div>
-                <div class="param-val">${insp.trim_box_mm?.width} &times; ${insp.trim_box_mm?.height} mm</div>
+                <div class="param-val">${insp.trim_box_mm ? insp.trim_box_mm.width : '-'} &times; ${insp.trim_box_mm ? insp.trim_box_mm.height : '-'} mm</div>
               </div>
               <div class="param-item">
                 <div class="param-label">Ukuran MediaBox (Kertas)</div>
-                <div class="param-val">${insp.media_box_mm?.width} &times; ${insp.media_box_mm?.height} mm</div>
+                <div class="param-val">${insp.media_box_mm ? insp.media_box_mm.width : '-'} &times; ${insp.media_box_mm ? insp.media_box_mm.height : '-'} mm</div>
               </div>
               <div class="param-item">
                 <div class="param-label">Area Bleed Terdeteksi</div>
@@ -947,10 +992,13 @@ function renderInspectorTab(container) {
       ${rightParamsHtml}
     </div>
   `;
+  requestAnimationFrame(() => {
+    syncNativePdfVectorCanvas();
+  });
 }
 
 function escapeHtml(val) {
-  return String(val ?? '')
+  return String(val !== undefined && val !== null ? val : '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -958,7 +1006,7 @@ function escapeHtml(val) {
 }
 
 function escapeAttr(val) {
-  return String(val ?? '')
+  return String(val !== undefined && val !== null ? val : '')
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
     .replace(/"/g, '&quot;');
@@ -981,27 +1029,45 @@ async function switchSeparationMode(fileId, newMode) {
   await loadSeparationPlate(fileId, cur.plate, newMode);
 }
 
-async function loadSeparationPlate(fileId, plateName, mode = 'ink') {
+async function loadSeparationPlate(fileId, plateName, mode = 'ink', targetDpi = null) {
   try {
-    showToast(`Merender pelat separasi <strong>${escapeHtml(plateName)}</strong>...`, 'info');
+    const desiredDpi = targetDpi || (state.canvasZoom >= 2.2 ? 540 : 360);
+    if (!targetDpi) {
+      showToast(`Merender pelat separasi <strong>${escapeHtml(plateName)}</strong> (${desiredDpi} DPI)...`, 'info');
+    }
     const res = await apiFetch(
       `/api/jobs/${state.selectedJobId}/files/${fileId}/separation?plate=${encodeURIComponent(
         plateName
-      )}&mode=${encodeURIComponent(mode)}`
+      )}&mode=${encodeURIComponent(mode)}&dpi=${desiredDpi}`
     );
     state.activeSeparation = {
       fileId,
       plate: res.plate_name || plateName,
       mode: res.display_mode || mode,
       imageUrl: res.image_url,
-      coveragePct: res.coverage_pct ?? null,
+      coveragePct: res.coverage_pct !== undefined && res.coverage_pct !== null ? res.coverage_pct : null,
       hexColor: res.hex_color || '#4f46e5',
+      renderDpi: res.render_dpi || desiredDpi,
       cacheStamp: Date.now(),
       loading: false,
     };
-    renderWorkspace();
+    if (targetDpi) {
+      const imgEl = document.getElementById('inspectorPreviewImg');
+      if (imgEl && state.activeSeparation.imageUrl) {
+        imgEl.src = `${state.activeSeparation.imageUrl}?t=${state.activeSeparation.cacheStamp}`;
+      }
+      const badgeEl = document.getElementById('canvasQualityBadge');
+      if (badgeEl) {
+        badgeEl.innerHTML = `${icon('sparkles', 11)} Separasi ${state.activeSeparation.renderDpi} DPI HD`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    } else {
+      renderWorkspace();
+    }
   } catch (err) {
-    showToast(`Gagal memuat separasi warna: ${err.message}`, 'error');
+    if (!targetDpi) {
+      showToast(`Gagal memuat separasi warna: ${err.message}`, 'error');
+    }
   }
 }
 
@@ -1047,9 +1113,10 @@ function switchActiveSubFile(stage, fileId) {
 
 async function confirmDeleteStageFile(event, fileId, stage) {
   if (event) event.stopPropagation();
-  const fileObj = (state.jobDetail?.file_history || []).find((x) => x.id === fileId);
-  const filename = fileObj?.filename || 'file ini';
-  const stageName = STAGE_META[stage]?.label || stage;
+  const fileHistoryList = (state.jobDetail && state.jobDetail.file_history) || [];
+  const fileObj = fileHistoryList.find((x) => x.id === fileId);
+  const filename = (fileObj && fileObj.filename) || 'file ini';
+  const stageName = (STAGE_META[stage] && STAGE_META[stage].label) || stage;
 
   const ok = confirm(
     `Hapus file "${filename}" dari tahap ${stageName}?\n\nTindakan ini akan menghapus file fisik dari server dan memperbarui evaluasi checklist otomatis.`
@@ -1109,6 +1176,108 @@ async function handleStageFileSelected(event) {
   }
 }
 
+const _pdfDocCache = new Map();
+let _pdfRenderTask = null;
+let _pdfZoomDebounceTimer = null;
+let _lastRenderedPdfKey = '';
+
+function onInspectorImageLoaded() {
+  syncNativePdfVectorCanvas();
+}
+
+function scheduleNativeCanvasZoomUpgrade() {
+  if (_pdfZoomDebounceTimer) {
+    clearTimeout(_pdfZoomDebounceTimer);
+  }
+  _pdfZoomDebounceTimer = setTimeout(() => {
+    syncNativePdfVectorCanvas();
+    const sep = state.activeSeparation;
+    if (sep && sep.plate && sep.fileId && state.canvasZoom >= 2.2 && (sep.renderDpi || 360) < 500) {
+      loadSeparationPlate(sep.fileId, sep.plate, sep.mode || 'ink', 540);
+    }
+  }, 150);
+}
+
+async function syncNativePdfVectorCanvas() {
+  const canvas = document.getElementById('inspectorPdfCanvas');
+  const img = document.getElementById('inspectorPreviewImg');
+  if (!canvas || !img) return;
+
+  const pdfUrl = canvas.getAttribute('data-pdf-url') || '';
+  if (!pdfUrl || !window.pdfjsLib) {
+    canvas.style.display = 'none';
+    return;
+  }
+
+  const baseW = img.clientWidth || img.naturalWidth || 0;
+  const baseH = img.clientHeight || img.naturalHeight || 0;
+  if (baseW < 20 || baseH < 20) {
+    return;
+  }
+
+  const dpr = Math.max(window.devicePixelRatio || 1, 1.5);
+  const zoomBoost = Math.min(Math.max(state.canvasZoom || 1.0, 1.25), 6.0);
+  const targetPixelRatio = Math.min(dpr * zoomBoost, 8.0);
+  const renderKey = `${pdfUrl}::${Math.round(baseW)}x${Math.round(baseH)}::${targetPixelRatio.toFixed(2)}`;
+  if (_lastRenderedPdfKey === renderKey && canvas.width > 0) {
+    canvas.style.display = 'block';
+    return;
+  }
+
+  try {
+    let pdfDoc = _pdfDocCache.get(pdfUrl);
+    if (!pdfDoc) {
+      const loadingTask = window.pdfjsLib.getDocument(pdfUrl);
+      pdfDoc = await loadingTask.promise;
+      _pdfDocCache.set(pdfUrl, pdfDoc);
+    }
+    const page = await pdfDoc.getPage(1);
+    const unscaledViewport = page.getViewport({ scale: 1.0 });
+
+    const fitScale = baseW / Math.max(unscaledViewport.width, 1.0);
+    const maxCanvasDim = 4800;
+    const rawScale = fitScale * targetPixelRatio;
+    const maxAllowedScale = maxCanvasDim / Math.max(unscaledViewport.width, unscaledViewport.height, 1.0);
+    const finalScale = Math.min(rawScale, Math.max(maxAllowedScale, fitScale * 2.0));
+
+    const viewport = page.getViewport({ scale: finalScale });
+
+    if (_pdfRenderTask && typeof _pdfRenderTask.cancel === 'function') {
+      try {
+        _pdfRenderTask.cancel();
+      } catch (_) {}
+    }
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = Math.round(viewport.width);
+    offscreen.height = Math.round(viewport.height);
+    const offCtx = offscreen.getContext('2d', { alpha: false });
+    offCtx.fillStyle = '#ffffff';
+    offCtx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+    _pdfRenderTask = page.render({
+      canvasContext: offCtx,
+      viewport,
+      intent: 'display',
+    });
+    await _pdfRenderTask.promise;
+    _pdfRenderTask = null;
+
+    const liveCanvas = document.getElementById('inspectorPdfCanvas');
+    if (!liveCanvas || liveCanvas.getAttribute('data-pdf-url') !== pdfUrl) return;
+    liveCanvas.width = offscreen.width;
+    liveCanvas.height = offscreen.height;
+    const liveCtx = liveCanvas.getContext('2d', { alpha: false });
+    liveCtx.drawImage(offscreen, 0, 0);
+    liveCanvas.style.display = 'block';
+    _lastRenderedPdfKey = renderKey;
+  } catch (err) {
+    if (err && err.name === 'RenderingCancelledException') return;
+    // Fallback gracefully to the 450 DPI server preview image underneath
+    canvas.style.display = 'none';
+  }
+}
+
 function applyCanvasTransform() {
   const wrapper = document.getElementById('inspectorArtworkWrapper');
   if (wrapper) {
@@ -1118,6 +1287,7 @@ function applyCanvasTransform() {
   if (zoomLabel) {
     zoomLabel.textContent = `${Math.round(state.canvasZoom * 100)}%`;
   }
+  scheduleNativeCanvasZoomUpgrade();
 }
 
 function adjustZoom(delta) {
@@ -1339,7 +1509,7 @@ function renderComparatorTab(container) {
       </div>
     `;
   } else if (state.compViewMode === 'PIXEL_DIFF') {
-    const regions = activeComp?.regions || [];
+    const regions = (activeComp && activeComp.regions) || [];
     viewerHtml = `
       <div class="inspector-split">
         <div class="canvas-panel">
@@ -1584,13 +1754,14 @@ async function setComparisonPair(stageA, stageB) {
   stopBlinkTimer();
   state.compStageA = stageA;
   state.compStageB = stageB;
-  const comparisons = state.jobDetail?.comparisons || [];
+  const comparisons = (state.jobDetail && state.jobDetail.comparisons) || [];
   const exists = comparisons.some(
     (c) =>
       (c.stage_a === stageA && c.stage_b === stageB) ||
       (c.stage_a === stageB && c.stage_b === stageA)
   );
-  if (!exists && state.jobDetail?.stage_files?.[stageA] && state.jobDetail?.stage_files?.[stageB]) {
+  const stFiles = (state.jobDetail && state.jobDetail.stage_files) || {};
+  if (!exists && stFiles[stageA] && stFiles[stageB]) {
     await runStageComparison(stageA, stageB);
   } else {
     renderWorkspace();
@@ -1687,7 +1858,8 @@ function _ofChk(d, key, label, style = '') {
 }
 
 function _ofInput(d, key, widthPx = '100px', extraStyle = '') {
-  const val = String(d[key] ?? '').replace(/"/g, '&quot;');
+  const rawVal = d[key] !== undefined && d[key] !== null ? d[key] : '';
+  const val = String(rawVal).replace(/"/g, '&quot;');
   return `<input type="text" class="of-dotted-input" style="width:${widthPx}; ${extraStyle}" value="${val}" onchange="onFormInputChange('${key}', this.value)">`;
 }
 
@@ -1868,7 +2040,7 @@ function _renderCommonDesignRowsInteractive(d, includeFormatCustomer = true, isA
 }
 
 function renderChecklistTab(container) {
-  const formsMap = state.jobDetail?.checklist_forms || {};
+  const formsMap = (state.jobDetail && state.jobDetail.checklist_forms) || {};
   const ftype = state.activeChecklistForm || 'AWAL';
   const currentForm = formsMap[ftype] || { form_data: {} };
   const d = currentForm.form_data || {};
@@ -2268,7 +2440,7 @@ function renderChecklistTab(container) {
           style="padding:5px 12px; font-size:11.5px;"
           onclick="signChecklistForm('${slotKey}', 'sign')"
         >
-          ${icon('pen-line', 13)} Tanda Tangan (${state.activeUser?.full_name || 'User'})
+          ${icon('pen-line', 13)} Tanda Tangan (${(state.activeUser && state.activeUser.full_name) || 'User'})
         </button>
       </div>
     `;
@@ -2383,8 +2555,8 @@ async function saveCurrentChecklistForm(showNotification = true) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           form_data: d,
-          actor_name: state.activeUser?.full_name || 'Naufal',
-          actor_role: state.activeUser?.role_label || 'Operator Prepress',
+          actor_name: (state.activeUser && state.activeUser.full_name) || 'Naufal',
+          actor_role: (state.activeUser && state.activeUser.role_label) || 'Operator Prepress',
         }),
       }
     );
@@ -2407,8 +2579,8 @@ async function autofillCurrentChecklistForm() {
   try {
     const updated = await apiFetch(
       `/api/jobs/${state.selectedJobId}/checklist-forms/${ftype}/autofill?actor_name=${encodeURIComponent(
-        state.activeUser?.full_name || 'Naufal'
-      )}&actor_role=${encodeURIComponent(state.activeUser?.role_label || 'Operator Prepress')}`,
+        (state.activeUser && state.activeUser.full_name) || 'Naufal'
+      )}&actor_role=${encodeURIComponent((state.activeUser && state.activeUser.role_label) || 'Operator Prepress')}`,
       { method: 'POST' }
     );
     state.jobDetail.checklist_forms[ftype] = updated;
@@ -2546,7 +2718,7 @@ function renderApprovalTab(container) {
               class="search-input"
               style="margin-bottom:8px; font-size:12px;"
               placeholder="Catatan approval / alasan penolakan revisi..."
-              value="${signed?.notes || ''}"
+              value="${(signed && signed.notes) || ''}"
             />
             <div style="display:flex; gap:6px;">
               <button class="btn btn-sm btn-success" style="flex:1;" onclick="submitApproval('${t.stage}', 'APPROVED')">
@@ -2640,8 +2812,8 @@ async function submitApproval(roleStage, decision) {
  * TAB 5: COMPLETE IMMUTABLE AUDIT TRAIL & REVISION HISTORY
  * ============================================================================ */
 function renderAuditTab(container) {
-  const logs = state.jobDetail?.audit_logs || [];
-  const fileHistory = state.jobDetail?.file_history || [];
+  const logs = (state.jobDetail && state.jobDetail.audit_logs) || [];
+  const fileHistory = (state.jobDetail && state.jobDetail.file_history) || [];
 
   const rowsHtml = logs
     .map(
@@ -2709,7 +2881,7 @@ let spkCameraStream = null;
 document.addEventListener('paste', async (event) => {
   const modal = document.getElementById('createJobModal');
   if (!modal || !modal.classList.contains('open')) return;
-  const items = event.clipboardData?.items || [];
+  const items = (event.clipboardData && event.clipboardData.items) || [];
   for (const item of items) {
     if (item.type && item.type.startsWith('image/')) {
       event.preventDefault();
@@ -2799,7 +2971,8 @@ async function captureSpkCameraFrame() {
 }
 
 async function handleSpkFileSelected(event) {
-  const file = event.target.files?.[0];
+  const files = event.target && event.target.files;
+  const file = files && files[0];
   event.target.value = '';
   if (!file) return;
   await uploadAndScanSpkBlob(file, file.name);
@@ -2819,8 +2992,8 @@ async function uploadAndScanSpkBlob(fileOrBlob, filename = 'spk_scan.png') {
 
   const formData = new FormData();
   formData.append('file', fileOrBlob, filename);
-  formData.append('actor_name', state.activeUser?.full_name || 'Naufal');
-  formData.append('actor_role', state.activeUser?.role_label || 'Operator Prepress');
+  formData.append('actor_name', (state.activeUser && state.activeUser.full_name) || 'Naufal');
+  formData.append('actor_role', (state.activeUser && state.activeUser.role_label) || 'Operator Prepress');
 
   try {
     const data = await apiFetch('/api/spk/scan', {
@@ -2841,7 +3014,7 @@ async function uploadAndScanSpkBlob(fileOrBlob, filename = 'spk_scan.png') {
 async function loadOdooMoList() {
   const listPanel = document.getElementById('odooMoListPanel');
   const qInput = document.getElementById('odooMoQueryInput');
-  const query = (qInput?.value || '').trim();
+  const query = (qInput && qInput.value ? qInput.value : '').trim();
   if (!listPanel) return;
 
   listPanel.style.display = 'block';
@@ -2907,7 +3080,7 @@ async function loadOdooMoList() {
 
 async function fetchSpkFromOdooInput() {
   const qInput = document.getElementById('odooMoQueryInput');
-  const query = (qInput?.value || '').trim();
+  const query = (qInput && qInput.value ? qInput.value : '').trim();
   if (!query) {
     await loadOdooMoList();
     return;
@@ -2937,8 +3110,8 @@ async function selectOdooMo(moId, queryOrLabel) {
       body: JSON.stringify({
         mo_id: moId || null,
         query: moId ? null : String(queryOrLabel || ''),
-        actor_name: state.activeUser?.full_name || 'Dio',
-        actor_role: state.activeUser?.role_label || 'Kepala Prepress',
+        actor_name: (state.activeUser && state.activeUser.full_name) || 'Dio',
+        actor_role: (state.activeUser && state.activeUser.role_label) || 'Kepala Prepress',
       }),
     });
     applySpkScanResultToForm(data);
@@ -3025,8 +3198,8 @@ async function submitCreateJob() {
     print_method: document.getElementById('njPrintMethod').value,
     target_width_mm: parseFloat(document.getElementById('njTargetW').value) || 120,
     target_height_mm: parseFloat(document.getElementById('njTargetH').value) || 180,
-    layout_width_mm: parseFloat(document.getElementById('njLayoutW')?.value) || 290,
-    layout_height_mm: parseFloat(document.getElementById('njLayoutH')?.value) || 410,
+    layout_width_mm: parseFloat((document.getElementById('njLayoutW') || {}).value) || 290,
+    layout_height_mm: parseFloat((document.getElementById('njLayoutH') || {}).value) || 410,
     required_bleed_mm: parseFloat(document.getElementById('njBleed').value) || 3.0,
     min_dpi: parseInt(document.getElementById('njMinDpi').value, 10) || 300,
     color_spec: document.getElementById('njColorSpec').value.trim(),
@@ -3066,7 +3239,10 @@ async function openEditJobModal(event, jobId) {
   const targetId = jobId || state.selectedJobId;
   if (!targetId) return;
 
-  let job = state.jobDetail?.job?.id === targetId ? state.jobDetail.job : null;
+  let job =
+    state.jobDetail && state.jobDetail.job && state.jobDetail.job.id === targetId
+      ? state.jobDetail.job
+      : null;
   if (!job) {
     job = state.jobs.find((j) => j.id === targetId);
   }
@@ -3084,7 +3260,8 @@ async function openEditJobModal(event, jobId) {
   document.getElementById('ejExpectedNup').value = job.expected_nup || 4;
   document.getElementById('ejTargetW').value = job.target_width_mm || 120;
   document.getElementById('ejTargetH').value = job.target_height_mm || 180;
-  document.getElementById('ejBleed').value = job.required_bleed_mm ?? 3.0;
+  document.getElementById('ejBleed').value =
+    job.required_bleed_mm !== undefined && job.required_bleed_mm !== null ? job.required_bleed_mm : 3.0;
   document.getElementById('ejMinDpi').value = job.min_dpi || 300;
   document.getElementById('ejLayoutW').value = job.layout_width_mm || 290;
   document.getElementById('ejLayoutH').value = job.layout_height_mm || 410;
@@ -3221,7 +3398,8 @@ async function submitNewTemplate() {
 
 function openGuideModal(section = 'quickstart') {
   switchGuideSection(section);
-  document.getElementById('guideModal')?.classList.add('open');
+  const gModal = document.getElementById('guideModal');
+  if (gModal) gModal.classList.add('open');
   refreshIcons();
 }
 

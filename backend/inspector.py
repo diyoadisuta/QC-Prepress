@@ -357,11 +357,16 @@ def inspect_pdf_or_ai(
     if not color_spaces_found:
         color_spaces_found.add("CMYK")
 
-    # Render high-res preview image (150-200 DPI scaled safely for fast interactive canvas)
+    # Render ultra-sharp high-DPI preview image (450 DPI, clamped safely to max 5400px dimension)
     os.makedirs(os.path.dirname(preview_path), exist_ok=True)
-    scale = min(max(150.0 / 72.0, 1.5), 3.0)
+    max_page_pt = max(float(media_rect.width or 1.0), float(media_rect.height or 1.0), 1.0)
+    target_scale = 450.0 / 72.0  # 6.25x (450 DPI)
+    max_safe_scale = max(5400.0 / max_page_pt, 3.0)
+    scale = min(max(target_scale, 2.5), max_safe_scale)
+    render_dpi = int(round(scale * 72.0))
     pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
     pix.save(preview_path)
+    prev_w_px, prev_h_px = pix.width, pix.height
     doc.close()
 
     has_dieline_spot = any(
@@ -372,8 +377,11 @@ def inspect_pdf_or_ai(
     orientation = "Landscape" if media_w_mm > media_h_mm else ("Portrait" if media_h_mm > media_w_mm else "Square")
 
     return {
-        "inspector_v": 4,
+        "inspector_v": 5,
         "format_family": "PDF / Vector Prepress",
+        "preview_dpi": render_dpi,
+        "preview_width_px": prev_w_px,
+        "preview_height_px": prev_h_px,
         "page_count": page_count,
         "orientation": orientation,
         "media_box_mm": {"width": media_w_mm, "height": media_h_mm},
@@ -625,7 +633,7 @@ def inspect_raster_image(
 
         os.makedirs(os.path.dirname(preview_path), exist_ok=True)
         rgb_preview = im.convert("RGB")
-        rgb_preview.save(preview_path, "PNG")
+        rgb_preview.save(preview_path, "PNG", compress_level=1)
         prev_w, prev_h = rgb_preview.size
 
     cs_label = "CMYK" if mode == "CMYK" else ("RGB" if mode in ("RGB", "RGBA", "P") else mode)
@@ -645,7 +653,11 @@ def inspect_raster_image(
             effective_trim_h_mm = target_h
 
     return {
+        "inspector_v": 5,
         "format_family": f"Raster Image ({mode})",
+        "preview_dpi": int(round(eff_dpi)),
+        "preview_width_px": prev_w,
+        "preview_height_px": prev_h,
         "page_count": 1,
         "orientation": "Landscape" if width_mm > height_mm else "Portrait",
         "media_box_mm": {"width": width_mm, "height": height_mm},
@@ -686,8 +698,6 @@ def inspect_raster_image(
         "max_dpi": max(dpi_x, dpi_y),
         "avg_dpi": round((dpi_x + dpi_y) / 2.0, 1),
         "layers": [],
-        "preview_width_px": prev_w,
-        "preview_height_px": prev_h,
     }
 
 
@@ -1090,11 +1100,13 @@ def render_pdf_separation_plate(
     output_path: str,
     plate_name: str,
     display_mode: str = "ink",
+    dpi: int = 360,
 ) -> Dict[str, Any]:
     """
     Renders an isolated Prepress Separation Plate preview (Spot Color or Process CMYK)
     from a PDF/AI file or raster artwork file, mimicking Adobe Acrobat Pro Output Preview -> Separations.
     - `display_mode`: 'ink' (simulated spot/process ink color on white paper) or 'black' (100% solid darkroom CTP plate).
+    - `dpi`: target rendering resolution (default 360 DPI, up to 600 DPI when zoomed in).
     """
     import numpy as np
 
@@ -1102,6 +1114,7 @@ def render_pdf_separation_plate(
     plate_up = plate_clean.upper()
     ext = os.path.splitext(file_path)[1].lower()
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    target_dpi = float(max(150, min(int(dpi or 360), 600)))
 
     # Default fallback ink colors by name heuristics
     default_cmyk = (0.0, 1.0, 1.0, 0.0)
@@ -1138,7 +1151,13 @@ def render_pdf_separation_plate(
                 "display_mode": display_mode,
             }
 
-    scale = min(max(216.0 / 72.0, 2.0), 3.2)
+    with fitz.open(file_path) as _probe_doc:
+        _p0_rect = _probe_doc[0].rect if len(_probe_doc) > 0 else fitz.Rect(0, 0, 595, 842)
+        _max_pt = max(float(_p0_rect.width or 1.0), float(_p0_rect.height or 1.0), 1.0)
+    target_scale = target_dpi / 72.0
+    max_safe_scale = max(5200.0 / _max_pt, 3.2)
+    scale = min(max(target_scale, 2.5), max_safe_scale)
+    render_dpi = int(round(scale * 72.0))
     mat = fitz.Matrix(scale, scale)
 
     zero_sep_obj = (
@@ -1296,4 +1315,5 @@ def render_pdf_separation_plate(
         "coverage_pct": cov_pct,
         "hex_color": hex_col,
         "display_mode": display_mode,
+        "render_dpi": render_dpi,
     }

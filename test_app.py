@@ -58,10 +58,22 @@ def test_job_detail_and_auto_parameters():
         assert aw_insp["has_rgb"] is True
         assert aw_insp["min_dpi"] <= 190
 
-        # Check ONEUP file detected 3.0mm bleed and Dieline spot color
-        oneup_insp = det_defect["stage_files"]["ONEUP"]["inspection"]
+        # Check ONEUP file detected 3.0mm bleed, Dieline spot color, native vector URL, and 450 DPI preview
+        oneup_file = det_defect["stage_files"]["ONEUP"]
+        oneup_insp = oneup_file["inspection"]
         assert oneup_insp["detected_bleed_mm"] == 3.0
         assert oneup_insp["has_dieline_spot"] is True
+        assert oneup_file["is_vector_pdf"] is True
+        assert oneup_file["original_url"].endswith(".pdf")
+        assert oneup_insp.get("preview_dpi", 0) >= 300
+
+        # Check High-DPI Separation Plate endpoint supports custom dpi parameter
+        sep_resp = client.get(
+            f"/api/jobs/{temp_id}/files/{oneup_file['id']}/separation?plate=Cyan&mode=ink&dpi=450"
+        )
+        assert sep_resp.status_code == 200
+        sep_data = sep_resp.json()
+        assert sep_data.get("render_dpi", 0) >= 300
 
         # Check Visual Comparisons detected 4-Up Layout Imposition
         layout_comp = next(
