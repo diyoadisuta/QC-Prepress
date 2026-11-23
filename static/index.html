@@ -7,8 +7,18 @@
   <title>PrepressQC Studio — Sistem Pemeriksaan File Artwork &amp; Checklist Otomatis</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261113c" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261120a" />
   <link rel="shortcut icon" href="../assets/LogoPP.jpg" type="image/x-icon">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('qc_theme');
+        var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved === 'dark' || saved === 'light' ? saved : (sysDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>
@@ -18,8 +28,13 @@
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-brand-row">
-        <div class="brand-logo">PrepressQC</div>
-        <span class="badge badge-info">Divisi Prepress &amp; Design</span>
+        <div class="brand-logo"><i data-lucide="layers" class="lucide-inline" style="width:16px;height:16px;"></i> PrepressQC</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge badge-info">Divisi Prepress &amp; Design</span>
+          <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" title="Ganti Tema Light / Dark">
+            <i data-lucide="sun-moon" class="lucide-inline" style="width:15px;height:15px;"></i>
+          </button>
+        </div>
       </div>
 
       <h1 class="login-title">Masuk ke PrepressQC Studio</h1>
@@ -32,7 +47,7 @@
       <form onsubmit="handleLoginSubmit(event)" class="login-form">
         <div class="form-group">
           <label for="loginUsername">Username</label>
-          <input type="text" id="loginUsername" placeholder="Masukkan username (dio, dina, naufal, halim)"
+          <input type="text" id="loginUsername" placeholder="Masukkan username"
             autocomplete="username" required />
         </div>
         <div class="form-group">
@@ -44,74 +59,52 @@
           Masuk ke Sistem &rarr;
         </button>
       </form>
-
-      <div class="login-accounts-box">
-        <div class="login-accounts-title">Daftar Akun Resmi Divisi Prepress (Klik untuk isi cepat):</div>
-        <div class="login-accounts-grid">
-          <div class="account-chip" onclick="fillLoginQuick('dio', 'dio123')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>Dio</strong>
-              <span class="badge badge-auto" style="font-size:10px; padding:1px 7px;">Kepala Prepress</span>
-            </div>
-            <div class="account-cred">User: <code>dio</code> &bull; Pass: <code>dio123</code></div>
-          </div>
-          <div class="account-chip" onclick="fillLoginQuick('dina', 'dina123')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>Dina</strong>
-              <span class="badge badge-pass" style="font-size:10px; padding:1px 7px;">QC Prepress</span>
-            </div>
-            <div class="account-cred">User: <code>dina</code> &bull; Pass: <code>dina123</code></div>
-          </div>
-          <div class="account-chip" onclick="fillLoginQuick('naufal', 'naufal123')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>Naufal</strong>
-              <span class="badge badge-info" style="font-size:10px; padding:1px 7px;">Operator</span>
-            </div>
-            <div class="account-cred">User: <code>naufal</code> &bull; Pass: <code>naufal123</code></div>
-          </div>
-          <div class="account-chip" onclick="fillLoginQuick('halim', 'halim123')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>Halim</strong>
-              <span class="badge badge-info" style="font-size:10px; padding:1px 7px;">Operator</span>
-            </div>
-            <div class="account-cred">User: <code>halim</code> &bull; Pass: <code>halim123</code></div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
   <!-- Top Navigation Header (Creatio / Nixtio Single-Row Pill Bar) -->
   <header class="top-header">
     <div class="brand-group">
-      <div class="brand-logo">PrepressQC</div>
+      <button type="button" class="btn btn-outline" id="toggleJobDrawerBtn" onclick="toggleJobSidebar()" title="Buka / Tutup Daftar Job">
+        <i data-lucide="panel-left" class="lucide-inline" style="width:16px;height:16px;"></i>
+        <span>Daftar Job</span>
+        <span class="badge badge-info" id="navJobCountBadge" style="padding:1px 7px; font-size:10.5px;">0</span>
+      </button>
+      <div class="brand-logo"><i data-lucide="layers" class="lucide-inline" style="width:16px;height:16px;"></i> PrepressQC</div>
       <span class="brand-subtitle">Divisi Prepress &amp; Design</span>
     </div>
 
     <div class="header-controls">
       <nav class="top-pill-nav" id="topPillNav">
-        <button class="top-nav-item active" data-tab="inspector" onclick="switchTab('inspector')">Inspeksi File</button>
-        <button class="top-nav-item" data-tab="comparator" onclick="switchTab('comparator')">Perbandingan
-          Visual</button>
-        <button class="top-nav-item" data-tab="checklist" onclick="switchTab('checklist')">Checklist</button>
-        <button class="top-nav-item" data-tab="approval" onclick="switchTab('approval')">Approval</button>
-        <button class="top-nav-item" data-tab="audit" onclick="switchTab('audit')">Riwayat</button>
+        <button class="top-nav-item active" data-tab="inspector" onclick="switchTab('inspector')"><i data-lucide="scan-search" class="lucide-inline" style="width:15px;height:15px;"></i> Inspeksi File</button>
+        <button class="top-nav-item" data-tab="comparator" onclick="switchTab('comparator')"><i data-lucide="git-compare" class="lucide-inline" style="width:15px;height:15px;"></i> Perbandingan Visual</button>
+        <button class="top-nav-item" data-tab="checklist" onclick="switchTab('checklist')"><i data-lucide="clipboard-check" class="lucide-inline" style="width:15px;height:15px;"></i> Checklist</button>
+        <button class="top-nav-item" data-tab="approval" onclick="switchTab('approval')"><i data-lucide="shield-check" class="lucide-inline" style="width:15px;height:15px;"></i> Approval</button>
+        <button class="top-nav-item" data-tab="audit" onclick="switchTab('audit')"><i data-lucide="history" class="lucide-inline" style="width:15px;height:15px;"></i> Riwayat</button>
       </nav>
 
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Ganti Tema Light / Dark">
+        <i data-lucide="moon" class="lucide-inline" style="width:15px;height:15px;"></i>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+
       <div class="user-switcher" title="Akun yang sedang login">
-        <span style="font-size:12.5px; font-weight:600; color:var(--navy); padding: 4px 8px;" id="loggedInUserBadge">
+        <i data-lucide="user-check" class="lucide-inline" style="width:15px;height:15px; color:var(--accent);"></i>
+        <span style="font-size:12.5px; font-weight:600; color:var(--navy); padding: 4px 6px;" id="loggedInUserBadge">
           Dio (Kepala Prepress)
         </span>
         <button class="btn btn-sm btn-outline" style="padding:4px 10px; font-size:11.5px;" onclick="handleLogout()">
-          Keluar
+          <i data-lucide="log-out" class="lucide-inline" style="width:13px;height:13px;"></i> Keluar
         </button>
       </div>
 
       <button class="btn btn-outline" onclick="openTemplateModal()">
-        <span>&#9881; Template</span>
+        <i data-lucide="settings" class="lucide-inline" style="width:15px;height:15px;"></i>
+        <span>Template</span>
       </button>
       <button class="btn btn-primary" onclick="openCreateJobModal()">
-        <span>+ Job Baru</span>
+        <i data-lucide="plus" class="lucide-inline" style="width:15px;height:15px;"></i>
+        <span>Job Baru</span>
       </button>
     </div>
   </header>
@@ -164,22 +157,28 @@
     </div>
   </section>
 
-  <!-- Main Application Grid -->
-  <div class="app-layout">
-    <!-- Left Sidebar: Job Queue -->
-    <aside class="job-sidebar">
-      <div class="sidebar-header">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+  <!-- Hidden Slide-Over Drawer Backdrop & Sidebar: Job Queue -->
+  <div class="job-drawer-backdrop" id="jobDrawerBackdrop" onclick="closeJobSidebar()"></div>
+  <aside class="job-sidebar" id="jobSidebarDrawer">
+    <div class="sidebar-header">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <i data-lucide="briefcase" class="lucide-inline" style="width:16px;height:16px; color:var(--accent);"></i>
           <strong>Daftar Job</strong>
           <span id="jobCountBadge" class="badge badge-info">0 Job</span>
         </div>
-        <input type="text" id="jobSearchInput" class="search-input" placeholder="Cari job, produk, customer..."
-          oninput="renderJobList()" />
+        <button type="button" class="btn btn-sm btn-outline" style="padding:4px 8px;" onclick="closeJobSidebar()" title="Tutup Daftar Job (Esc)">
+          <i data-lucide="x" class="lucide-inline" style="width:15px;height:15px;"></i>
+        </button>
       </div>
-      <div class="job-list" id="jobListContainer"></div>
-    </aside>
+      <input type="text" id="jobSearchInput" class="search-input" placeholder="Cari job, produk, customer..."
+        oninput="renderJobList()" />
+    </div>
+    <div class="job-list" id="jobListContainer"></div>
+  </aside>
 
-    <!-- Right Main Workspace -->
+  <!-- Main Application Workspace (Full Width) -->
+  <div class="app-layout">
     <main class="workspace" id="mainWorkspace">
       <div style="padding: 40px; text-align: center; color: var(--text-muted);">
         Memuat data Job Prepress...
@@ -195,38 +194,51 @@
         <button class="btn btn-sm btn-outline" onclick="closeCreateJobModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <!-- SPK Camera & Screenshot Auto-Fill Panel -->
+        <!-- SPK Odoo Manufacturing Order + Camera / Screenshot Auto-Fill Panel -->
         <div class="spk-scanner-box" id="spkScannerBox">
           <div class="spk-scanner-top">
             <div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="badge badge-auto" style="font-size:11px;">&#9889; AI / OCR SPK SCANNER</span>
-                <strong style="color:var(--text-strong); font-size:13.5px;">Auto-Fill dari Kamera atau Screenshot Kertas
-                  SPK</strong>
+                <span class="badge badge-auto" style="font-size:11px;"><i data-lucide="database" class="lucide-inline" style="width:13px;height:13px;"></i> ODOO ERP + AI SPK SCANNER</span>
+                <strong style="color:var(--text-strong); font-size:13.5px;">Tarik SPK Langsung dari Odoo Manufacturing Order atau Kamera/File SPK</strong>
               </div>
               <div style="font-size:12px; color:var(--text-secondary); margin-top:3px;">
-                Tekan <kbd>Ctrl</kbd>+<kbd>V</kbd> langsung untuk paste screenshot SPK, buka kamera, atau unggah
-                foto/PDF SPK.
+                Ketik <strong>No. SPK</strong> (mis. <code>15720</code>), <strong>No. MO</strong> (mis. <code>WH/MO/05761</code>), atau <strong>Nama Job</strong> dari Odoo, atau paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) screenshot SPK.
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm btn-primary" onclick="toggleSpkCamera()">
-                &#128247; Buka Kamera SPK
+              <button type="button" class="btn btn-sm btn-outline" onclick="toggleSpkCamera()">
+                <i data-lucide="camera" class="lucide-inline" style="width:14px;height:14px;"></i> Kamera SPK
               </button>
               <button type="button" class="btn btn-sm btn-outline"
                 onclick="document.getElementById('spkFileInput').click()">
-                &#128194; Upload Gambar / PDF SPK
-              </button>
-              <button type="button" class="btn btn-sm btn-success" onclick="scanSampleSpk('odoo')">
-                &#129514; Coba SPK Sistem (WH/MO/05661)
-              </button>
-              <button type="button" class="btn btn-sm btn-success" onclick="scanSampleSpk('manual')">
-                &#128221; Coba SPK Manual (15638)
+                <i data-lucide="folder-open" class="lucide-inline" style="width:14px;height:14px;"></i> Upload Foto / PDF SPK
               </button>
               <input type="file" id="spkFileInput" accept="image/*,.pdf" style="display:none;"
                 onchange="handleSpkFileSelected(event)" />
             </div>
           </div>
+
+          <!-- Direct Odoo Manufacturing Order Search & Selector Bar -->
+          <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:var(--surface-elevated); padding:8px 10px; border-radius:12px; border:1px solid var(--border);">
+            <i data-lucide="search" class="lucide-inline" style="width:15px;height:15px; color:var(--accent); margin-left:4px;"></i>
+            <input
+              type="text"
+              id="odooMoQueryInput"
+              placeholder="Ketik No. SPK (15720), WH/MO/05761, Nama Job, atau Pelanggan..."
+              style="flex:1; min-width:220px; border:none; background:transparent; color:var(--text-strong); font-size:13px; outline:none;"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); fetchSpkFromOdooInput();}"
+            />
+            <button type="button" class="btn btn-sm btn-primary" onclick="fetchSpkFromOdooInput()">
+              <i data-lucide="download-cloud" class="lucide-inline" style="width:14px;height:14px;"></i> Tarik SPK dari Odoo
+            </button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="loadOdooMoList()">
+              <i data-lucide="list" class="lucide-inline" style="width:14px;height:14px;"></i> Daftar MO Odoo Terbaru
+            </button>
+          </div>
+
+          <!-- Odoo Manufacturing Order Interactive List (Hidden until requested) -->
+          <div id="odooMoListPanel" style="display:none; margin-top:10px; max-height:220px; overflow-y:auto; background:var(--surface-elevated); border:1px solid var(--border); border-radius:12px; padding:8px;"></div>
 
           <!-- Live Camera Viewfinder (Hidden by default) -->
           <div id="spkCameraContainer"
@@ -235,10 +247,10 @@
               style="width:100%; max-height:300px; border-radius:8px; object-fit:contain; background:#000;"></video>
             <div style="display:flex; justify-content:center; gap:10px; margin-top:10px;">
               <button type="button" class="btn btn-primary" onclick="captureSpkCameraFrame()">
-                &#128248; Ambil Foto &amp; Baca SPK Sekarang
+                <i data-lucide="aperture" class="lucide-inline" style="width:15px;height:15px;"></i> Ambil Foto &amp; Baca SPK Sekarang
               </button>
-              <button type="button" class="btn btn-outline" style="background:#fff;" onclick="stopSpkCamera()">
-                &#10006; Tutup Kamera
+              <button type="button" class="btn btn-outline" onclick="stopSpkCamera()">
+                <i data-lucide="x" class="lucide-inline" style="width:15px;height:15px;"></i> Tutup Kamera
               </button>
             </div>
           </div>
@@ -450,10 +462,10 @@
         </div>
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
-        <button class="btn btn-danger" onclick="deleteJobFromModal()">&#128465; Hapus Job Ini</button>
+        <button class="btn btn-danger" onclick="deleteJobFromModal()"><i data-lucide="trash-2" class="lucide-inline" style="width:15px;height:15px;"></i> Hapus Job Ini</button>
         <div style="display:flex; gap:8px;">
           <button class="btn btn-outline" onclick="closeModal('editJobModal')">Batal</button>
-          <button class="btn btn-primary" onclick="submitEditJob()">&#10004; Simpan Perubahan</button>
+          <button class="btn btn-primary" onclick="submitEditJob()"><i data-lucide="check" class="lucide-inline" style="width:15px;height:15px;"></i> Simpan Perubahan</button>
         </div>
       </div>
     </div>
@@ -587,7 +599,8 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/app.js?v=20261113c"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="/static/app.js?v=20261120a"></script>
 </body>
 
 </html>

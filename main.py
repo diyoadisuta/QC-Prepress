@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from backend.config import load_env_file
 from backend.checklist_forms import (
     FORM_META,
     FORM_TYPES,
@@ -34,9 +35,12 @@ from backend.inspector import (
     inspect_artwork_file,
     render_pdf_separation_plate,
 )
+from backend.odoo_client import fetch_spk_from_odoo, search_manufacturing_orders
 from backend.report_generator import generate_qc_report_pdf
 from backend.sample_generator import generate_stage_pdfs_for_job
 from backend.spk_scanner import scan_spk_file
+
+load_env_file()
 
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -885,6 +889,49 @@ def scan_sample_spk_endpoint(
     return parsed
 
 
+class OdooSpkFetchRequest(BaseModel):
+    mo_id: Optional[int] = None
+    query: Optional[str] = None
+    actor_name: str = "Dio"
+    actor_role: str = "Kepala Prepress"
+
+
+@app.get("/api/spk/odoo/list")
+def list_odoo_manufacturing_orders_endpoint(
+    q: str = "",
+    limit: int = 25,
+) -> Dict[str, Any]:
+    try:
+        return search_manufacturing_orders(query=q, limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/spk/odoo/fetch")
+def fetch_odoo_spk_endpoint(req: OdooSpkFetchRequest) -> Dict[str, Any]:
+    if not req.mo_id and not (req.query or "").strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Masukkan Nomor SPK, Nomor Manufacturing Order (WH/MO/...), atau pilih dari daftar Odoo.",
+        )
+    try:
+        parsed = fetch_spk_from_odoo(mo_id=req.mo_id, query=req.query)
+        conn = get_db()
+        log_audit(
+            conn,
+            None,
+            req.actor_name,
+            req.actor_role,
+            "FETCH_ODOO_SPK",
+            f"Tarik SPK dari Odoo Manufacturing Order ({parsed.get('spk_meta', {}).get('production_order')}) -> {parsed.get('job_number')} - {parsed.get('product_name')}",
+        )
+        conn.commit()
+        conn.close()
+        return parsed
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @app.post("/api/jobs")
 def create_job(req: CreateJobRequest) -> Dict[str, Any]:
     conn = get_db()
@@ -964,7 +1011,12 @@ def create_job(req: CreateJobRequest) -> Dict[str, Any]:
                 f_obj = forms_map.get(ftype)
                 if f_obj:
                     merged_data = f_obj["form_data"]
-                    merged_data.update(req.checklist_overrides)
+                    if isinstance(req.checklist_overrides.get(ftype), dict):
+                        merged_data.update(req.checklist_overrides[ftype])
+                    else:
+                        merged_data.update(req.checklist_overrides)
+                    merged_data["nama_file"] = req.product_name.strip()
+                    merged_data["customer"] = req.customer_name.strip()
                     conn.execute(
                         """
                         UPDATE job_checklist_forms

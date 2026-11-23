@@ -5,12 +5,17 @@ import sqlite3
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from backend.config import get_env, load_env_file
+
+load_env_file()
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "qc_prepress.db")
 
 
 def hash_password(raw_password: str) -> str:
-    return hashlib.sha256(f"qcprepress_salt:{raw_password}".encode("utf-8")).hexdigest()
+    salt = get_env("APP_PASSWORD_SALT", "qcprepress_salt")
+    return hashlib.sha256(f"{salt}:{raw_password}".encode("utf-8")).hexdigest()
 
 
 def get_db() -> sqlite3.Connection:

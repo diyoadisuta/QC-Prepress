@@ -528,20 +528,22 @@ def test_multiple_file_upload_and_delete():
         f1_id = oneup_files[0]["id"]
         f2_id = oneup_files[1]["id"]
 
-        # Verify CHECK LIST ONEUP form has both preview images and both filenames
+        # Verify CHECK LIST ONEUP form has both preview images and nama_file matches Job product_name (Nama Artwork)
         forms_resp = client.get(f"/api/jobs/{jid}/checklist-forms")
         assert forms_resp.status_code == 200
         forms = forms_resp.json()
         oneup_form_data = forms["ONEUP"]["form_data"]
         assert len(oneup_form_data.get("preview_images", [])) == 2
-        assert "OneUp_Finch.png" in oneup_form_data.get("nama_file", "")
-        assert "OneUp_Parakeet.png" in oneup_form_data.get("nama_file", "")
+        assert oneup_form_data.get("nama_file") == "Box Multi Item"
+        assert forms["AWAL"]["form_data"].get("nama_file") == "Box Multi Item"
+        assert forms["AKHIR"]["form_data"].get("nama_file") == "Box Multi Item"
 
-        # Verify HTML print render contains preview cards for all uploaded files
+        # Verify HTML print render contains preview cards for all uploaded files and defaults to F4 (210x330mm)
         print_resp = client.get(f"/api/jobs/{jid}/checklist-forms/ONEUP/print")
         assert print_resp.status_code == 200
         assert "OneUp_Finch.png" in print_resp.text
         assert "OneUp_Parakeet.png" in print_resp.text
+        assert "size: 210mm 330mm;" in print_resp.text
 
         # Verify interactive Separation Plate preview endpoint works
         sep_resp = client.get(f"/api/jobs/{jid}/files/{f1_id}/separation?plate=Cyan&mode=ink")
@@ -574,3 +576,95 @@ def test_multiple_file_upload_and_delete():
 
     finally:
         client.delete(f"/api/jobs/{jid}?actor_name=Dio&actor_role=Kepala+Prepress")
+
+
+def test_odoo_mo_spk_mapper():
+    from backend.odoo_client import map_odoo_mo_to_spk_payload
+
+    mo = {
+        "id": 5766,
+        "name": "WH/MO/05761",
+        "no_spk": 15720,
+        "description": "Etiket Martil Bold 20 (Metalize)",
+        "product_id": [5064, "[SL-LN-ET] Etiket"],
+        "pelanggan": [13049, "Haji Udin"],
+        "kategori": "Etiket",
+        "product_qty": 200000.0,
+        "product_uom_id": [343, "pcs"],
+        "cetak_baru": True,
+        "deadline": "2026-11-28",
+        "acuan": "Warna sesuai contoh Customer",
+        "keterangan": "Pakai Pisau etiket Humer",
+        "marketing": [199, "Martinus"],
+        "user_id": [9, "hakim"],
+        "proof_acc_langsung": "acc_datang",
+    }
+    bom = {
+        "id": 5893,
+        "jenis_kertas": [5869, "PET Silver base paper 230 gr (53x74) + Primer"],
+        "ukuran_kertas": "5.6 x 2.25 x 9.25 cm",
+        "ukuran_potong": "53 x 74 cm",
+        "lembar_plano": 1.0,
+        "lembar_druck": 14.0,
+        "jumlah_druck": 14936.0,
+        "insheet": 650.0,
+    }
+    operations = [
+        {"id": 19034, "name": "Plat", "workcenter_id": [89, "SM"], "note": "5 Plat"},
+        {
+            "id": 19035,
+            "name": "Cetak",
+            "workcenter_id": [89, "SM"],
+            "depan": True,
+            "depan_tambah_warna": "Putih",
+            "side1": "muka1",
+        },
+        {"id": 19036, "name": "Drip Off", "workcenter_id": [253, "Drip Off"], "coating_side": "muka1"},
+        {"id": 19038, "name": "Emboss", "workcenter_id": [54, "Emboss"], "emboss_naik_turun": "naik"},
+        {"id": 19037, "name": "Plong", "workcenter_id": [55, "Plong"], "plong": "putusRit"},
+    ]
+
+    mapped = map_odoo_mo_to_spk_payload(mo, bom, operations, [])
+    assert mapped["job_number"] == "SPK-15720 (WH/MO/05761)"
+    assert mapped["product_name"] == "Etiket Martil Bold 20 (Metalize)"
+    assert mapped["customer_name"] == "Haji Udin"
+    assert mapped["item_code"] == "SL-LN-ET"
+    assert mapped["expected_nup"] == 14
+    assert mapped["layout_width_mm"] == 530.0
+    assert mapped["layout_height_mm"] == 740.0
+    assert "Putih" in mapped["color_spec"]
+
+    akhir = mapped["checklist_overrides"]["AKHIR"]
+    assert akhir["nama_file"] == "Etiket Martil Bold 20 (Metalize)"
+    assert akhir["mesin_sm"] is True
+    assert akhir["fin_dripoff"] is True
+    assert akhir["fin_emboss"] is True
+    assert akhir["pisau_pisau"] is True
+    assert akhir["pisau_rit"] is True
+    assert akhir["acuan_acc_datang"] is True
+
+
+def test_env_config_loader_and_missing_odoo_credentials(tmp_path, monkeypatch):
+    import pytest
+    from backend.config import _parse_dotenv_fallback
+    from backend.odoo_client import _connect_odoo
+
+    # 1. Verify fallback .env parser loads key/value pairs cleanly
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# Comment line\nTEST_QC_ENV_KEY='rahasia_123'\nexport TEST_QC_ENV_NUM=42\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("TEST_QC_ENV_KEY", raising=False)
+    monkeypatch.delenv("TEST_QC_ENV_NUM", raising=False)
+    _parse_dotenv_fallback(str(env_file), override=True)
+    assert os.environ.get("TEST_QC_ENV_KEY") == "rahasia_123"
+    assert os.environ.get("TEST_QC_ENV_NUM") == "42"
+
+    # 2. Verify _connect_odoo raises clear error when env vars are missing (no hardcoded secrets)
+    for var in ("ODOO_URL", "ODOO_DB", "ODOO_FALLBACK_DBS", "ODOO_USER", "ODOO_API_KEY", "ODOO_PASSWORD"):
+        monkeypatch.setenv(var, "")
+    with pytest.raises(RuntimeError, match=r"Konfigurasi Odoo belum lengkap"):
+        _connect_odoo()
+
+

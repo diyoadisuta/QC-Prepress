@@ -51,8 +51,61 @@ const STAGE_META = {
   LAYOUT: { label: 'Layout', short: 'LAYOUT', desc: 'Montase / Step & Repeat Cetak' },
 };
 
+function icon(name, size = 14, extraClass = '') {
+  return `<i data-lucide="${name}" class="lucide-inline ${extraClass}" style="width:${size}px;height:${size}px;"></i>`;
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+function getActiveTheme() {
+  const saved = localStorage.getItem('qc_theme');
+  if (saved === 'dark' || saved === 'light') return saved;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  const clean = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', clean);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) {
+    btn.innerHTML =
+      clean === 'dark'
+        ? `<i data-lucide="sun" class="lucide-inline" style="width:15px;height:15px;"></i><span id="themeToggleLabel">Light</span>`
+        : `<i data-lucide="moon" class="lucide-inline" style="width:15px;height:15px;"></i><span id="themeToggleLabel">Dark</span>`;
+  }
+  refreshIcons();
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || getActiveTheme();
+  const next = current === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('qc_theme', next);
+  applyTheme(next);
+}
+
+function initTheme() {
+  applyTheme(getActiveTheme());
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', (e) => {
+        if (!localStorage.getItem('qc_theme')) {
+          applyTheme(e.matches ? 'dark' : 'light');
+        }
+      });
+    }
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  refreshIcons();
   await initAuthAndLoad();
+  refreshIcons();
 });
 
 async function initAuthAndLoad() {
@@ -129,13 +182,23 @@ function handleLogout() {
 
 function showToast(msg, type = 'info') {
   const container = document.getElementById('toastContainer');
+  if (!container) return;
   const el = document.createElement('div');
   el.className = 'toast';
-  if (type === 'success') el.style.borderLeftColor = '#10b981';
-  if (type === 'error') el.style.borderLeftColor = '#ef4444';
-  if (type === 'warn') el.style.borderLeftColor = '#f59e0b';
-  el.innerHTML = msg;
+  let iconName = 'info';
+  if (type === 'success') {
+    el.style.borderLeftColor = 'var(--success)';
+    iconName = 'check-circle-2';
+  } else if (type === 'error') {
+    el.style.borderLeftColor = 'var(--danger)';
+    iconName = 'alert-circle';
+  } else if (type === 'warn') {
+    el.style.borderLeftColor = 'var(--warning)';
+    iconName = 'alert-triangle';
+  }
+  el.innerHTML = `<div style="display:flex; align-items:flex-start; gap:8px;">${icon(iconName, 16)}<div>${msg}</div></div>`;
   container.appendChild(el);
+  refreshIcons();
   setTimeout(() => {
     el.remove();
   }, 4200);
@@ -224,6 +287,34 @@ function statusBadgeHtml(status) {
   return `<span class="badge badge-info">${s || 'PENDING'}</span>`;
 }
 
+function openJobSidebar() {
+  document.getElementById('jobSidebarDrawer')?.classList.add('open');
+  document.getElementById('jobDrawerBackdrop')?.classList.add('open');
+  const searchEl = document.getElementById('jobSearchInput');
+  if (searchEl) setTimeout(() => searchEl.focus(), 120);
+}
+
+function closeJobSidebar() {
+  document.getElementById('jobSidebarDrawer')?.classList.remove('open');
+  document.getElementById('jobDrawerBackdrop')?.classList.remove('open');
+}
+
+function toggleJobSidebar() {
+  const drawer = document.getElementById('jobSidebarDrawer');
+  if (!drawer) return;
+  if (drawer.classList.contains('open')) {
+    closeJobSidebar();
+  } else {
+    openJobSidebar();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeJobSidebar();
+  }
+});
+
 function renderJobList() {
   const q = (document.getElementById('jobSearchInput')?.value || '').toLowerCase().trim();
   const filtered = state.jobs.filter((j) => {
@@ -236,7 +327,10 @@ function renderJobList() {
     );
   });
 
-  document.getElementById('jobCountBadge').textContent = `${filtered.length} Job`;
+  const badgeEl = document.getElementById('jobCountBadge');
+  if (badgeEl) badgeEl.textContent = `${filtered.length} Job`;
+  const navBadgeEl = document.getElementById('navJobCountBadge');
+  if (navBadgeEl) navBadgeEl.textContent = `${state.jobs.length}`;
   const container = document.getElementById('jobListContainer');
 
   container.innerHTML = filtered
@@ -246,7 +340,7 @@ function renderJobList() {
       const stagePills = ['ORIGINAL', 'AW', 'ONEUP', 'LAYOUT']
         .map((st) => {
           const has = uploaded.includes(st);
-          return `<span class="stage-pill ${has ? 'uploaded' : ''}">${STAGE_META[st].short} ${has ? '✓' : ''}</span>`;
+          return `<span class="stage-pill ${has ? 'uploaded' : ''}">${STAGE_META[st].short} ${has ? icon('check', 11) : ''}</span>`;
         })
         .join('');
 
@@ -258,16 +352,16 @@ function renderJobList() {
               ${statusBadgeHtml(j.status)}
               <button
                 class="btn btn-sm btn-outline"
-                style="padding:2px 7px; font-size:11px;"
+                style="padding:3px 7px; font-size:11px;"
                 title="Edit Job ${j.job_number}"
                 onclick="openEditJobModal(event, ${j.id})"
-              >&#9998;</button>
+              >${icon('pencil', 12)}</button>
               <button
                 class="btn btn-sm btn-danger"
-                style="padding:2px 7px; font-size:11px;"
+                style="padding:3px 7px; font-size:11px;"
                 title="Hapus Job ${j.job_number}"
                 onclick="confirmDeleteJob(event, ${j.id}, '${j.job_number.replace(/'/g, "\\'")}')"
-              >&#128465;</button>
+              >${icon('trash-2', 12)}</button>
             </div>
           </div>
           <div class="job-title">${j.product_name}</div>
@@ -277,8 +371,8 @@ function renderJobList() {
             <span>Checklist: ${j.checklist_forms_signed ?? 0}/3 Form (Awal &bull; OneUp &bull; Akhir)</span>
             ${
               j.open_annotations > 0
-                ? `<span style="color:var(--danger); font-weight:700;">&#9888; ${j.open_annotations} Pin Masalah</span>`
-                : `<span style="color:var(--success);">0 Masalah</span>`
+                ? `<span style="color:var(--danger); font-weight:700; display:inline-flex; align-items:center; gap:3px;">${icon('alert-triangle', 12)} ${j.open_annotations} Pin Masalah</span>`
+                : `<span style="color:var(--success); display:inline-flex; align-items:center; gap:3px;">${icon('check-circle-2', 12)} 0 Masalah</span>`
             }
           </div>
           <div class="progress-bar">
@@ -288,11 +382,13 @@ function renderJobList() {
       `;
     })
     .join('');
+  refreshIcons();
 }
 
 async function selectJob(jobId) {
   stopBlinkTimer();
   state.selectedJobId = jobId;
+  closeJobSidebar();
   renderJobList();
   state.jobDetail = await apiFetch(`/api/jobs/${jobId}`);
   renderWorkspace();
@@ -367,46 +463,18 @@ function renderWorkspace() {
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button class="btn btn-outline" onclick="openEditJobModal(event, ${job.id})">
-          <span>&#9998; Edit Job</span>
+          ${icon('pencil', 14)} <span>Edit Job</span>
         </button>
         <button class="btn btn-danger" onclick="confirmDeleteJob(event, ${job.id}, '${job.job_number.replace(/'/g, "\\'")}')">
-          <span>&#128465; Hapus</span>
+          ${icon('trash-2', 14)} <span>Hapus</span>
         </button>
         <a class="btn btn-outline" href="/api/jobs/${job.id}/report.pdf" target="_blank">
-          <span>&#128196; Laporan PDF</span>
+          ${icon('file-text', 14)} <span>Laporan PDF</span>
         </a>
         <button class="btn btn-primary" onclick="switchTab('approval')">
-          <span>&#10004; Approval ${approvals.length}/3</span>
+          ${icon('shield-check', 14)} <span>Approval ${approvals.length}/3</span>
         </button>
       </div>
-    </div>
-
-    <!-- Workspace Navigation Tabs -->
-    <div class="workspace-tabs">
-      <button class="tab-btn ${state.activeTab === 'inspector' ? 'active' : ''}" onclick="switchTab('inspector')">
-        <span>Inspeksi File</span>
-        <span class="tab-count" style="${openPinsCount > 0 ? 'background:var(--danger-soft); color:var(--danger);' : ''}">
-          ${openPinsCount} Pin
-        </span>
-      </button>
-      <button class="tab-btn ${state.activeTab === 'comparator' ? 'active' : ''}" onclick="switchTab('comparator')">
-        <span>Perbandingan Visual</span>
-        <span class="tab-count">${comparisons.length} Diff</span>
-      </button>
-      <button class="tab-btn ${state.activeTab === 'checklist' ? 'active' : ''}" onclick="switchTab('checklist')">
-        <span>Checklist (Awal &bull; OneUp &bull; Akhir)</span>
-        <span class="tab-count">
-          ${signedFormsCount}/3 Form
-        </span>
-      </button>
-      <button class="tab-btn ${state.activeTab === 'approval' ? 'active' : ''}" onclick="switchTab('approval')">
-        <span>Approval</span>
-        <span class="tab-count">${approvals.length}/3</span>
-      </button>
-      <button class="tab-btn ${state.activeTab === 'audit' ? 'active' : ''}" onclick="switchTab('audit')">
-        <span>Riwayat</span>
-        <span class="tab-count">${auditLogs.length} Log</span>
-      </button>
     </div>
 
     <!-- Active Tab Content -->
@@ -425,6 +493,7 @@ function renderWorkspace() {
   } else if (state.activeTab === 'audit') {
     renderAuditTab(container);
   }
+  refreshIcons();
 }
 
 /* ============================================================================
@@ -457,7 +526,7 @@ function renderInspectorTab(container) {
               <span style="color:var(--text-muted);">Mendukung .PDF, .AI, .PSD, .CDR, .PNG, .TIFF</span>
             </div>
             <button class="btn btn-sm btn-primary" onclick="triggerStageUpload(event, '${st}')">
-              &#8682; Unggah File ${STAGE_META[st].short}
+              ${icon('upload', 13)} Unggah File ${STAGE_META[st].short}
             </button>
           </div>
         `;
@@ -472,7 +541,7 @@ function renderInspectorTab(container) {
 
       const fileCountBadge =
         allForStage.length > 1
-          ? `<span class="badge" style="background:#e0e7ff; color:#3730a3; font-size:10.5px; padding:2px 6px;">${allForStage.length} File</span>`
+          ? `<span class="badge" style="background:var(--accent-soft); color:var(--accent); font-size:10.5px; padding:2px 6px;">${allForStage.length} File</span>`
           : '';
 
       const fileSelectorHtml =
@@ -497,8 +566,8 @@ function renderInspectorTab(container) {
 
       const uploadBtnLabel =
         st === 'ONEUP' || allForStage.length > 1
-          ? '&#8682; + Tambah / Revisi'
-          : '&#8682; Upload Revisi';
+          ? `${icon('upload', 13)} + Tambah / Revisi`
+          : `${icon('upload', 13)} Upload Revisi`;
 
       return `
         <div class="stage-box ${isSel}" onclick="selectStage('${st}')">
@@ -520,7 +589,7 @@ function renderInspectorTab(container) {
             <button class="btn btn-sm btn-outline" style="flex:1;" onclick="triggerStageUpload(event, '${st}')" title="Unggah file baru atau revisi">
               ${uploadBtnLabel}
             </button>
-            <button class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#fca5a5; background:#fff1f2; padding:0 10px;" onclick="confirmDeleteStageFile(event, ${f.id}, '${st}')" title="Hapus file ini">&#128465; Hapus</button>
+            <button class="btn btn-sm btn-danger" style="padding:0 10px;" onclick="confirmDeleteStageFile(event, ${f.id}, '${st}')" title="Hapus file ini">${icon('trash-2', 13)} Hapus</button>
           </div>
         </div>
       `;
@@ -550,7 +619,7 @@ function renderInspectorTab(container) {
           Silakan unggah file (.PDF, .AI, .PSD, .CDR, .PNG, .JPG, .TIFF) untuk membaca parameter dimensi, warna, font, dan resolusi secara otomatis.
         </p>
         <button class="btn btn-primary" onclick="triggerStageUpload(event, '${state.selectedStage}')">
-          &#8682; Pilih &amp; Unggah File ${state.selectedStage}
+          ${icon('upload', 15)} Pilih &amp; Unggah File ${state.selectedStage}
         </button>
       </div>
     `;
@@ -609,7 +678,7 @@ function renderInspectorTab(container) {
         return `<button
           type="button"
           class="badge"
-          style="margin:2px; cursor:pointer; border:1.5px solid ${isSel ? pl.color : 'var(--border)'}; background:${isSel ? pl.color : '#f8fafc'}; color:${isSel ? '#ffffff' : 'var(--text-strong)'}; padding:4px 9px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:5px; border-radius:999px; transition:all 0.15s;"
+          style="margin:2px; cursor:pointer; border:1.5px solid ${isSel ? pl.color : 'var(--border)'}; background:${isSel ? pl.color : 'var(--surface-elevated)'}; color:${isSel ? '#ffffff' : 'var(--text-strong)'}; padding:4px 9px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:5px; border-radius:999px; transition:all 0.15s;"
           onclick="toggleSeparationPlate(${activeFile.id}, '${pl.name}')"
           title="Klik untuk melihat pelat separasi proses ${pl.name}"
         >
@@ -628,11 +697,11 @@ function renderInspectorTab(container) {
               return `<button
                 type="button"
                 class="badge badge-auto"
-                style="margin:2px; cursor:pointer; border:1.5px solid ${isSel ? activeBg : '#c7d2fe'}; background:${isSel ? activeBg : '#eef2ff'}; color:${isSel ? '#ffffff' : 'var(--accent)'}; padding:4px 10px; font-size:11.5px; font-weight:700; border-radius:999px; transition:all 0.15s; box-shadow:${isSel ? '0 2px 6px rgba(79,70,229,0.28)' : 'none'};"
+                style="margin:2px; cursor:pointer; border:1.5px solid ${isSel ? activeBg : 'var(--border-strong)'}; background:${isSel ? activeBg : 'var(--accent-soft)'}; color:${isSel ? '#ffffff' : 'var(--accent)'}; padding:4px 10px; font-size:11.5px; font-weight:700; border-radius:999px; transition:all 0.15s; box-shadow:${isSel ? '0 2px 6px rgba(79,70,229,0.28)' : 'none'};"
                 onclick="toggleSeparationPlate(${activeFile.id}, '${escapeAttr(s)}')"
                 title="Klik untuk menampilkan separasi warna '${escapeAttr(s)}' di kanvas"
               >
-                ${isSel ? '&#10004; ' : '&#128065; '}${escapeHtml(s)}
+                ${isSel ? icon('check', 12) : icon('eye', 12)} ${escapeHtml(s)}
               </button>`;
             })
             .join(' ')
@@ -659,33 +728,33 @@ function renderInspectorTab(container) {
               class="btn btn-sm ${state.pinModeActive ? 'btn-danger' : 'btn-outline'}"
               onclick="togglePinMode()"
             >
-              ${state.pinModeActive ? '&#10006; Batal Mode Pin (Klik Kanvas Aktif)' : '&#128204; + Tandai Masalah di Kanvas'}
+              ${state.pinModeActive ? `${icon('x', 13)} Batal Mode Pin (Klik Kanvas Aktif)` : `${icon('map-pin', 13)} + Tandai Masalah di Kanvas`}
             </button>
-            <button class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#fca5a5; background:#fff1f2;" onclick="confirmDeleteStageFile(event, ${activeFile.id}, '${state.selectedStage}')" title="Hapus file aktif ini">&#128465; Hapus</button>
+            <button class="btn btn-sm btn-danger" onclick="confirmDeleteStageFile(event, ${activeFile.id}, '${state.selectedStage}')" title="Hapus file aktif ini">${icon('trash-2', 13)} Hapus</button>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <label style="font-size:11.5px; display:flex; align-items:center; gap:4px; cursor:pointer; margin-right:6px;">
               <input type="checkbox" ${state.showTrimGuide ? 'checked' : ''} onchange="toggleTrimGuide(this.checked)" />
               <span>Garis Trim/Bleed</span>
             </label>
-            <button class="btn btn-sm btn-outline" onclick="adjustZoom(-0.25)" title="Zoom Out">&#8722;</button>
+            <button class="btn btn-sm btn-outline" onclick="adjustZoom(-0.25)" title="Zoom Out">${icon('zoom-out', 13)}</button>
             <button class="btn btn-sm btn-outline" id="canvasZoomLabel" onclick="resetZoom()" title="Klik untuk Reset Zoom &amp; Posisi (100%)">${Math.round(state.canvasZoom * 100)}%</button>
-            <button class="btn btn-sm btn-outline" onclick="adjustZoom(0.25)" title="Zoom In">&#43;</button>
+            <button class="btn btn-sm btn-outline" onclick="adjustZoom(0.25)" title="Zoom In">${icon('zoom-in', 13)}</button>
             <button class="btn btn-sm btn-outline" onclick="resetZoom()" title="Reset posisi tengah &amp; 100%">Reset</button>
           </div>
         </div>
 
         <!-- Always-Visible Interactive Separation Plate Selector Bar -->
-        <div style="background:#f8fafc; border-bottom:1px solid var(--border); padding:6px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <div style="background:var(--bg-card); border-bottom:1px solid var(--border); padding:6px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-            <span style="font-size:11.5px; font-weight:700; color:var(--text-strong); margin-right:4px;">&#127912; Klik Pelat Separasi:</span>
+            <span style="font-size:11.5px; font-weight:700; color:var(--text-strong); margin-right:4px; display:inline-flex; align-items:center; gap:5px;">${icon('palette', 14)} Klik Pelat Separasi:</span>
             <button
               type="button"
               class="badge"
-              style="margin:2px; cursor:pointer; border:1.5px solid ${!isSepActive ? 'var(--accent)' : 'var(--border)'}; background:${!isSepActive ? 'var(--accent)' : '#ffffff'}; color:${!isSepActive ? '#ffffff' : 'var(--text-strong)'}; padding:4px 10px; font-size:11px; font-weight:700; border-radius:999px;"
+              style="margin:2px; cursor:pointer; border:1.5px solid ${!isSepActive ? 'var(--accent)' : 'var(--border)'}; background:${!isSepActive ? 'var(--accent)' : 'var(--surface-elevated)'}; color:${!isSepActive ? '#ffffff' : 'var(--text-strong)'}; padding:4px 10px; font-size:11px; font-weight:700; border-radius:999px;"
               onclick="clearSeparationPlate()"
             >
-              ${!isSepActive ? '&#10004; ' : ''}Semua Warna
+              ${!isSepActive ? `${icon('check', 11)} ` : ''}Semua Warna
             </button>
             ${(insp.spot_colors || []).length > 0 ? spotsList : ''}
             <span style="color:var(--border); margin:0 2px;">|</span>
@@ -695,8 +764,8 @@ function renderInspectorTab(container) {
             isSepActive
               ? `<div style="display:flex; align-items:center; gap:6px; font-size:11.5px;">
                   ${activeSep.coveragePct !== null ? `<span class="badge badge-info">Area Tinta: <strong>${activeSep.coveragePct}%</strong></span>` : ''}
-                  <button type="button" class="btn btn-sm ${activeSep.mode !== 'black' ? 'btn-primary' : 'btn-outline'}" style="padding:2px 8px; font-size:11px;" onclick="switchSeparationMode(${activeFile.id}, 'ink')">&#127912; Warna Tinta</button>
-                  <button type="button" class="btn btn-sm ${activeSep.mode === 'black' ? 'btn-primary' : 'btn-outline'}" style="padding:2px 8px; font-size:11px;" onclick="switchSeparationMode(${activeFile.id}, 'black')">&#9899; Film Hitam (CTP)</button>
+                  <button type="button" class="btn btn-sm ${activeSep.mode !== 'black' ? 'btn-primary' : 'btn-outline'}" style="padding:2px 8px; font-size:11px;" onclick="switchSeparationMode(${activeFile.id}, 'ink')">${icon('palette', 12)} Warna Tinta</button>
+                  <button type="button" class="btn btn-sm ${activeSep.mode === 'black' ? 'btn-primary' : 'btn-outline'}" style="padding:2px 8px; font-size:11px;" onclick="switchSeparationMode(${activeFile.id}, 'black')">${icon('disc', 12)} Film Hitam (CTP)</button>
                  </div>`
               : ''
           }
@@ -704,7 +773,7 @@ function renderInspectorTab(container) {
 
         ${
           state.pinModeActive
-            ? `<div style="background:var(--danger-soft); border-bottom:1px solid #f6caca; padding:7px 14px; font-size:12px; color:var(--danger);">
+            ? `<div style="background:var(--danger-soft); border-bottom:1px solid var(--danger); padding:7px 14px; font-size:12px; color:var(--danger);">
                 <strong>Mode Tandai Masalah Aktif:</strong> Klik tepat pada bagian gambar/teks artwork di bawah yang bermasalah untuk menaruh Pin Koordinat &amp; Catatan Revisi.
                </div>`
             : ''
@@ -774,10 +843,10 @@ function renderInspectorTab(container) {
                     <div style="display:flex; gap:5px;">
                       ${
                         isOpen
-                          ? `<button class="btn btn-sm btn-success" onclick="resolvePin(event, ${p.id}, 'RESOLVED')">&#10004; Tandai Selesai</button>`
+                          ? `<button class="btn btn-sm btn-success" onclick="resolvePin(event, ${p.id}, 'RESOLVED')">${icon('check', 13)} Tandai Selesai</button>`
                           : `<button class="btn btn-sm btn-outline" onclick="resolvePin(event, ${p.id}, 'OPEN')">Buka Kembali</button>`
                       }
-                      <button class="btn btn-sm btn-outline" onclick="deletePin(event, ${p.id})">&#128465;</button>
+                      <button class="btn btn-sm btn-outline" onclick="deletePin(event, ${p.id})">${icon('trash-2', 13)}</button>
                     </div>
                   </div>
                 </div>
@@ -791,7 +860,7 @@ function renderInspectorTab(container) {
         <div class="panel-card">
           <div class="panel-card-header">
             <span>Pin Masalah · ${state.selectedStage} (${stagePins.length})</span>
-            <button class="btn btn-sm btn-danger" onclick="togglePinMode()">+ Tambah Pin</button>
+            <button class="btn btn-sm btn-danger" onclick="togglePinMode()">${icon('map-pin', 13)} Tambah Pin</button>
           </div>
           <div class="panel-card-body" style="max-height: 290px; overflow-y: auto;">
             ${pinItemsHtml}
@@ -835,7 +904,7 @@ function renderInspectorTab(container) {
               <div class="param-item">
                 <div class="param-label">Status Overprint &amp; Halaman</div>
                 <div class="param-val">
-                  ${insp.has_overprint ? 'OP: Aktif ✓' : 'OP: Standar'} (${insp.page_count} Hal)
+                  ${insp.has_overprint ? `OP: Aktif ${icon('check', 13)}` : 'OP: Standar'} (${insp.page_count} Hal)
                 </div>
               </div>
             </div>
@@ -845,7 +914,7 @@ function renderInspectorTab(container) {
                 <div class="param-label">Separasi Spot Color / Pantone / Garis Pisau (${insp.spot_color_count || 0}) &bull; <span style="color:var(--accent); font-weight:700;">Klik Warna untuk Preview Pelat</span>:</div>
                 ${
                   isSepActive
-                    ? `<button type="button" class="btn btn-sm btn-outline" style="padding:1px 7px; font-size:10.5px;" onclick="clearSeparationPlate()">&#8634; Tampilkan Semua Warna</button>`
+                    ? `<button type="button" class="btn btn-sm btn-outline" style="padding:1px 7px; font-size:10.5px;" onclick="clearSeparationPlate()">${icon('rotate-ccw', 11)} Tampilkan Semua Warna</button>`
                     : ''
                 }
               </div>
@@ -1286,7 +1355,7 @@ function renderComparatorTab(container) {
               }
             </div>
             <button class="btn btn-sm btn-primary" onclick="runStageComparison('${state.compStageA}', '${state.compStageB}')">
-              &#8635; Jalankan Ulang Analisis Pixel Diff
+              ${icon('rotate-cw', 13)} Jalankan Ulang Analisis Pixel Diff
             </button>
           </div>
           <div class="canvas-viewport">
@@ -1298,7 +1367,7 @@ function renderComparatorTab(container) {
                 : `<div style="text-align:center;">
                     <p style="color:var(--text-muted); margin-bottom:12px;">Belum ada hasil analisis Pixel Diff untuk pasangan tahap ini.</p>
                     <button class="btn btn-primary" onclick="runStageComparison('${state.compStageA}', '${state.compStageB}')">
-                      &#9889; Analisis Perbedaan Otomatis (${state.compStageA} vs ${state.compStageB})
+                      ${icon('zap', 15)} Analisis Perbedaan Otomatis (${state.compStageA} vs ${state.compStageB})
                     </button>
                    </div>`
             }
@@ -1338,7 +1407,7 @@ function renderComparatorTab(container) {
                             class="btn btn-sm btn-danger"
                             onclick="convertDiffRegionToPin('${state.compStageB}', ${r.x_pct}, ${r.y_pct}, ${r.w_pct}, ${r.h_pct}, '${r.label}')"
                           >
-                            &#128204; Jadikan Pin Masalah pada ${state.compStageB}
+                            ${icon('map-pin', 13)} Jadikan Pin Masalah pada ${state.compStageB}
                           </button>
                         </div>
                       `
@@ -1447,7 +1516,7 @@ function renderComparatorTab(container) {
       <div class="canvas-panel">
         <div class="canvas-toolbar">
           <div style="display:flex; align-items:center; gap:14px;">
-            <strong>Mode Blink Comparator (Kedip Otomatis ${state.compStageA} &#8644; ${state.compStageB})</strong>
+            <strong>Mode Blink Comparator (Kedip Otomatis ${state.compStageA} ${icon('arrow-left-right', 14)} ${state.compStageB})</strong>
             <span class="badge badge-warn" id="blinkActiveBadge">MENAMPILKAN: ${state.compStageA}</span>
             <span style="font-size:12px; color:var(--text-secondary);">
               Mata manusia langsung menangkap pergeseran 0.1 mm atau huruf berubah saat gambar berkedip di tempat yang sama.
@@ -1836,16 +1905,12 @@ function renderChecklistTab(container) {
 
   const previewCountBadge =
     previewList.length > 1
-      ? `<span class="badge" style="background:#e0e7ff; color:#3730a3; font-size:10.5px; padding:2px 6px; margin-left:6px;">${previewList.length} Item File</span>`
+      ? `<span class="badge" style="background:var(--accent-soft); color:var(--accent); font-size:10.5px; padding:2px 6px; margin-left:6px;">${previewList.length} Item File</span>`
       : '';
 
   const previewImgBlock =
-    d.preview_image_url && d.show_preview_image !== false
     previewList.length > 0 && d.show_preview_image !== false
       ? `
-        <div style="text-align:center; margin:8px 0 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
-          <img src="${d.preview_image_url}?t=${Date.now()}" alt="Preview Artwork" style="max-height:240px; max-width:100%; object-fit:contain; border-radius:4px;" />
-          <div style="font-size:11px; color:#64748b; margin-top:4px;">Preview otomatis dari ${ftype === 'AWAL' ? 'File Asli Customer' : 'file tahapan'} (${d.nama_file || ''})</div>
         <div style="margin:8px 0 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
           <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:flex-start;">
             ${previewList
@@ -2180,7 +2245,7 @@ function renderChecklistTab(container) {
     if (signedName) {
       return `
         <div class="of-signature-box" style="border-color:#0f8a4c; background:#f0fdf4;">
-          <div style="font-size:10.5px; color:#0f8a4c; font-weight:700; margin-bottom:4px;">&#10004; TELAH DITANDATANGANI</div>
+          <div style="font-size:10.5px; color:#0f8a4c; font-weight:700; margin-bottom:4px;">${icon('check', 12)} TELAH DITANDATANGANI</div>
           <div class="of-sig-line">( <strong style="color:#0f172a;">${signedName}</strong> )</div>
           <div style="font-weight:bold; color:#192857;">${label}</div>
           <div style="font-size:10.5px; color:#475569; font-weight:normal; margin-top:2px;">${signedRole || ''} &bull; ${signedAt || ''}</div>
@@ -2189,7 +2254,7 @@ function renderChecklistTab(container) {
             style="margin-top:8px; padding:3px 10px; font-size:11px;"
             onclick="signChecklistForm('${slotKey}', 'unsign')"
           >
-            &#10006; Batal TTD
+            ${icon('x', 12)} Batal TTD
           </button>
         </div>
       `;
@@ -2203,7 +2268,7 @@ function renderChecklistTab(container) {
           style="padding:5px 12px; font-size:11.5px;"
           onclick="signChecklistForm('${slotKey}', 'sign')"
         >
-          &#9997; Tanda Tangan (${state.activeUser?.full_name || 'User'})
+          ${icon('pen-line', 13)} Tanda Tangan (${state.activeUser?.full_name || 'User'})
         </button>
       </div>
     `;
@@ -2217,19 +2282,20 @@ function renderChecklistTab(container) {
       </div>
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="badge badge-info" style="font-size:11px;">Kertas: F4 (210 &times; 330 mm)</span>
         <button class="btn btn-sm btn-outline" onclick="autofillCurrentChecklistForm()">
-          &#8635; Auto-Fill dari File
+          ${icon('rotate-cw', 13)} Auto-Fill dari File
         </button>
         <button class="btn btn-sm btn-primary" onclick="saveCurrentChecklistForm(true)">
-          &#128190; Simpan Form
+          ${icon('save', 13)} Simpan Form
         </button>
         <button class="btn btn-sm btn-success" onclick="printCurrentChecklistForm()">
-          &#128424; Cetak / Print Form
+          ${icon('printer', 13)} Cetak / Print F4
         </button>
       </div>
     </div>
 
-    <div style="max-width:900px; margin:0 auto 12px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-secondary); padding:0 6px;">
+    <div style="width:210mm; max-width:100%; margin:0 auto 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--text-secondary); padding:0 6px;">
       <div>
         <span class="badge badge-auto" style="margin-right:6px;">AUTO-FILL AKTIF</span>
         Parameter warna, ukuran, bleed, resolusi DPI, font, overprint, dan preview terisi otomatis dari file yang di-upload &amp; tetap dapat diedit manual.
@@ -2484,13 +2550,13 @@ function renderApprovalTab(container) {
             />
             <div style="display:flex; gap:6px;">
               <button class="btn btn-sm btn-success" style="flex:1;" onclick="submitApproval('${t.stage}', 'APPROVED')">
-                &#10004; Approve (ACC)
+                ${icon('check', 13)} Approve (ACC)
               </button>
               <button class="btn btn-sm btn-warning" onclick="submitApproval('${t.stage}', 'APPROVED_WITH_NOTE')">
                 ACC + Catatan
               </button>
               <button class="btn btn-sm btn-danger" onclick="submitApproval('${t.stage}', 'REJECTED')">
-                &#10006; Tolak / Revisi
+                ${icon('x', 13)} Tolak / Revisi
               </button>
             </div>
           </div>
@@ -2504,7 +2570,7 @@ function renderApprovalTab(container) {
       <div class="panel-card-header">
         <span>Kesiapan Sebelum Approval</span>
         <a class="btn btn-sm btn-primary" href="/api/jobs/${job.id}/report.pdf" target="_blank">
-          &#128196; Download Sertifikat QC PDF Resmi
+          ${icon('file-text', 14)} Download Sertifikat QC PDF Resmi
         </a>
       </div>
       <div class="panel-card-body">
@@ -2744,10 +2810,11 @@ async function uploadAndScanSpkBlob(fileOrBlob, filename = 'spk_scan.png') {
   if (resPanel) {
     resPanel.style.display = 'block';
     resPanel.innerHTML = `
-      <div style="padding:14px; text-align:center; background:#fff; border-radius:10px; border:1px solid var(--border); color:var(--accent); font-weight:600;">
-        &#8987; Sedang memindai &amp; mengekstrak data Kertas SPK...
+      <div style="padding:14px; text-align:center; background:var(--surface-elevated); border-radius:10px; border:1px solid var(--border); color:var(--accent); font-weight:600;">
+        ${icon('loader-2', 15, 'lucide-spin')} Sedang memindai &amp; mengekstrak data Kertas SPK...
       </div>
     `;
+    refreshIcons();
   }
 
   const formData = new FormData();
@@ -2771,26 +2838,117 @@ async function uploadAndScanSpkBlob(fileOrBlob, filename = 'spk_scan.png') {
   }
 }
 
-async function scanSampleSpk(sampleType = 'odoo') {
-  const resPanel = document.getElementById('spkScanResultPanel');
-  if (resPanel) {
-    resPanel.style.display = 'block';
-    resPanel.innerHTML = `
-      <div style="padding:14px; text-align:center; background:#fff; border-radius:10px; border:1px solid var(--border); color:var(--accent); font-weight:600;">
-        &#8987; Memindai contoh SPK ${sampleType === 'manual' ? 'Manual (No. Job 15638)' : 'Production Order (WH/MO/05661)'}...
+async function loadOdooMoList() {
+  const listPanel = document.getElementById('odooMoListPanel');
+  const qInput = document.getElementById('odooMoQueryInput');
+  const query = (qInput?.value || '').trim();
+  if (!listPanel) return;
+
+  listPanel.style.display = 'block';
+  listPanel.innerHTML = `
+    <div style="padding:10px; text-align:center; color:var(--accent); font-size:12.5px; font-weight:600;">
+      ${icon('loader-2', 14, 'lucide-spin')} Mengambil daftar Manufacturing Order dari Odoo...
+    </div>
+  `;
+  refreshIcons();
+
+  try {
+    const res = await apiFetch(`/api/spk/odoo/list?q=${encodeURIComponent(query)}&limit=25`);
+    const items = res.items || [];
+    if (items.length === 0) {
+      listPanel.innerHTML = `
+        <div style="padding:10px; text-align:center; color:var(--text-muted); font-size:12px;">
+          Tidak ada Manufacturing Order yang cocok dengan pencarian "${escapeHtml(query)}".
+        </div>
+      `;
+      return;
+    }
+
+    listPanel.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 6px 6px; border-bottom:1px solid var(--border); margin-bottom:6px; font-size:11.5px; color:var(--text-secondary);">
+        <span>Menampilkan <strong>${items.length}</strong> Manufacturing Order dari Odoo (DB: <code>${escapeHtml(res.database || 'live8')}</code>)</span>
+        <button type="button" class="btn btn-sm btn-outline" style="padding:1px 8px; font-size:11px;" onclick="document.getElementById('odooMoListPanel').style.display='none'">Tutup</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        ${items
+          .map(
+            (it) => `
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); cursor:pointer; transition:all 0.14s;"
+              onclick="selectOdooMo(${it.id}, '${escapeAttr(it.job_number)}')"
+            >
+              <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong style="color:var(--accent); font-family:monospace; font-size:12px;">${escapeHtml(it.job_number)}</strong>
+                  <span class="badge badge-info" style="font-size:10px; padding:1px 6px;">${escapeHtml(it.kategori)}</span>
+                  <span style="font-size:11px; color:var(--text-muted);">Qty: <strong>${escapeHtml(it.quantity)}</strong></span>
+                </div>
+                <div style="font-weight:600; color:var(--text-strong); font-size:12.5px; margin-top:2px;">${escapeHtml(it.description)}</div>
+                <div style="font-size:11px; color:var(--text-secondary);">Pelanggan: <strong>${escapeHtml(it.customer_name)}</strong> &bull; Deadline: ${escapeHtml(it.deadline)}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" style="padding:4px 10px; font-size:11.5px;">
+                ${icon('download-cloud', 12)} Pilih SPK
+              </button>
+            </div>
+          `
+          )
+          .join('')}
+      </div>
+    `;
+    refreshIcons();
+  } catch (err) {
+    listPanel.innerHTML = `
+      <div style="padding:10px; color:var(--danger); font-size:12px;">
+        Gagal mengambil daftar MO dari Odoo: ${escapeHtml(err.message)}
       </div>
     `;
   }
+}
+
+async function fetchSpkFromOdooInput() {
+  const qInput = document.getElementById('odooMoQueryInput');
+  const query = (qInput?.value || '').trim();
+  if (!query) {
+    await loadOdooMoList();
+    return;
+  }
+  await selectOdooMo(null, query);
+}
+
+async function selectOdooMo(moId, queryOrLabel) {
+  const resPanel = document.getElementById('spkScanResultPanel');
+  const listPanel = document.getElementById('odooMoListPanel');
+  if (listPanel) listPanel.style.display = 'none';
+
+  if (resPanel) {
+    resPanel.style.display = 'block';
+    resPanel.innerHTML = `
+      <div style="padding:14px; text-align:center; background:var(--surface-elevated); border-radius:10px; border:1px solid var(--border); color:var(--accent); font-weight:600;">
+        ${icon('loader-2', 15, 'lucide-spin')} Menarik data SPK Manufacturing Order <strong>${escapeHtml(String(queryOrLabel || moId))}</strong> langsung dari Odoo...
+      </div>
+    `;
+    refreshIcons();
+  }
+
   try {
-    const data = await apiFetch(`/api/spk/scan-sample?sample_type=${encodeURIComponent(sampleType)}`, { method: 'POST' });
+    const data = await apiFetch('/api/spk/odoo/fetch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mo_id: moId || null,
+        query: moId ? null : String(queryOrLabel || ''),
+        actor_name: state.activeUser?.full_name || 'Dio',
+        actor_role: state.activeUser?.role_label || 'Kepala Prepress',
+      }),
+    });
     applySpkScanResultToForm(data);
     showToast(
-      `Contoh SPK <strong>${data.job_number}</strong> berhasil diekstrak otomatis ke seluruh kolom!`,
+      `Data SPK <strong>${escapeHtml(data.job_number)}</strong> (${escapeHtml(data.product_name)}) berhasil ditarik dari Odoo!`,
       'success'
     );
   } catch (err) {
     if (resPanel) resPanel.style.display = 'none';
-    showToast(`Gagal memuat contoh SPK: ${err.message}`, 'error');
+    showToast(`Gagal menarik SPK dari Odoo: ${err.message}`, 'error');
   }
 }
 
@@ -2821,39 +2979,39 @@ function applySpkScanResultToForm(data) {
   state.pendingSpkChecklistOverrides = data.checklist_overrides || null;
 
   const meta = data.spk_meta || {};
+  const hasImage = Boolean(data.spk_image_url);
   const resPanel = document.getElementById('spkScanResultPanel');
   if (resPanel) {
     resPanel.style.display = 'block';
     resPanel.innerHTML = `
-      <div class="spk-result-card">
-        <div>
-          ${
-            data.spk_image_url
-              ? `<img src="${data.spk_image_url}?t=${Date.now()}" alt="Preview SPK" class="spk-result-thumb" />`
-              : ''
-          }
-        </div>
+      <div class="spk-result-card" style="${hasImage ? '' : 'grid-template-columns: 1fr;'}">
+        ${
+          hasImage
+            ? `<div><img src="${data.spk_image_url}?t=${Date.now()}" alt="Preview SPK" class="spk-result-thumb" /></div>`
+            : ''
+        }
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <div>
-              <span class="badge badge-pass">&#10004; BERHASIL DIEKSTRAK DARI SPK</span>
-              <strong style="color:var(--text-strong); margin-left:6px;">${data.job_number}</strong>
+              <span class="badge badge-pass">${icon('check', 12)} ${data.source === 'odoo' ? 'BERHASIL DITARIK DARI ODOO MO' : 'BERHASIL DIEKSTRAK DARI SPK'}</span>
+              <strong style="color:var(--text-strong); margin-left:6px;">${escapeHtml(data.job_number || '')}</strong>
             </div>
             <span style="font-size:11px; color:var(--text-muted);">Otomatis diteruskan ke Checklist Awal, OneUp &amp; Akhir</span>
           </div>
           <div class="spk-meta-chips">
-            <div class="spk-meta-item"><strong>Pelanggan:</strong> ${data.customer_name || '-'}</div>
-            <div class="spk-meta-item"><strong>Quantity:</strong> ${meta.quantity || '-'}</div>
-            <div class="spk-meta-item"><strong>Uk. Jadi (cm &rarr; mm):</strong> ${meta.uk_jadi_raw || '-'}</div>
-            <div class="spk-meta-item"><strong>Uk. Potong (cm &rarr; mm):</strong> ${meta.uk_potong_raw || '-'}</div>
-            <div class="spk-meta-item"><strong>Kertas / Plano:</strong> ${meta.kertas_plano || '-'}</div>
-            <div class="spk-meta-item"><strong>Mesin &amp; Cetak:</strong> ${meta.mesin || '-'}</div>
-            <div class="spk-meta-item"><strong>Finishing:</strong> ${meta.finishing || '-'}</div>
-            <div class="spk-meta-item"><strong>Deadline / PPIC:</strong> ${meta.deadline || '-'} (${meta.ppic || '-'})</div>
+            <div class="spk-meta-item"><strong>Pelanggan:</strong> ${escapeHtml(data.customer_name || '-')}</div>
+            <div class="spk-meta-item"><strong>Quantity:</strong> ${escapeHtml(meta.quantity || '-')}</div>
+            <div class="spk-meta-item"><strong>Uk. Jadi (cm &rarr; mm):</strong> ${escapeHtml(meta.uk_jadi_raw || '-')}</div>
+            <div class="spk-meta-item"><strong>Uk. Potong (cm &rarr; mm):</strong> ${escapeHtml(meta.uk_potong_raw || '-')}</div>
+            <div class="spk-meta-item"><strong>Kertas / Plano:</strong> ${escapeHtml(meta.kertas_plano || '-')}</div>
+            <div class="spk-meta-item"><strong>Mesin &amp; Cetak:</strong> ${escapeHtml(meta.mesin || '-')}</div>
+            <div class="spk-meta-item"><strong>Finishing:</strong> ${escapeHtml(meta.finishing || '-')}</div>
+            <div class="spk-meta-item"><strong>Deadline / PPIC:</strong> ${escapeHtml(meta.deadline || '-')} (${escapeHtml(meta.ppic || '-')})</div>
           </div>
         </div>
       </div>
     `;
+    refreshIcons();
   }
 }
 

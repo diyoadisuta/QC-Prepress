@@ -163,16 +163,8 @@ def build_autofill_data(conn: sqlite3.Connection, job_id: int, form_type: str) -
 
     preview_url = preview_images[0]["url"] if preview_images else ""
 
-    # Nama File per form
-    if form_type == "AWAL":
-        nama_file = (orig_file or aw_file or {}).get("filename") or f"{job['item_code']} - {job['product_name']}"
-    elif form_type == "ONEUP":
-        if all_oneup_files:
-            nama_file = ", ".join(f["filename"] for f in all_oneup_files)
-        else:
-            nama_file = (oneup_file or aw_file or {}).get("filename") or f"{job['item_code']} - {job['product_name']}"
-    else:
-        nama_file = (layout_file or oneup_file or aw_file or {}).get("filename") or f"{job['item_code']} - {job['product_name']}"
+    # Nama File pada seluruh Checklist (Awal, OneUp, Akhir) diambil dari Nama Produk / Artwork (job.product_name)
+    nama_file = (job.get("product_name") or "").strip() or f"{job['item_code']} - {job['product_name']}"
 
     # Warna Cetak & Pantone string
     warna_cetak_str = "CMYK" if has_cmyk and not has_rgb else ("RGB + CMYK" if has_rgb else "CMYK")
@@ -974,7 +966,6 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
         header_title = "CHECK LIST AKHIR<br>DIVISION : DESIGN"
 
     font_sz = "11px" if ftype == "AKHIR" else "12px"
-    cont_w = "780px" if ftype == "AKHIR" else "750px"
 
     return f"""<!DOCTYPE html>
 <html lang="id">
@@ -983,15 +974,23 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{FORM_META[ftype]["title"]} - { _val(d, "nama_file") }</title>
     <style>
+        @page {{
+            size: 210mm 330mm;
+            margin: 10mm 12mm;
+        }}
+        * {{
+            box-sizing: border-box;
+        }}
         body {{
             font-family: Arial, sans-serif;
             font-size: {font_sz};
-            margin: 15px;
+            margin: 16px auto;
             color: #000;
-            background: #fff;
+            background: #e2e8f0;
         }}
         .no-print-bar {{
-            max-width: {cont_w};
+            width: 210mm;
+            max-width: calc(100% - 24px);
             margin: 0 auto 14px;
             padding: 10px 14px;
             background: #192857;
@@ -1000,7 +999,7 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+            font-family: 'Inter', Arial, sans-serif;
         }}
         .no-print-bar button {{
             background: #1d6ff2;
@@ -1013,8 +1012,12 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
             margin-left: 8px;
         }}
         .container {{
-            width: {cont_w};
+            width: 210mm;
+            min-height: 330mm;
+            padding: 10mm 12mm;
             margin: 0 auto;
+            background: #fff;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
         }}
         .header {{
             text-align: center;
@@ -1159,18 +1162,18 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
             font-weight: normal;
         }}
         @media print {{
-            body {{ margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-            .container {{ width: 100%; }}
+            body {{ margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+            .container {{ width: 100%; min-height: auto; padding: 0; box-shadow: none; }}
             .no-print-bar {{ display: none !important; }}
         }}
     </style>
 </head>
 <body>
 <div class="no-print-bar">
-    <div><strong>{FORM_META[ftype]["title"]}</strong> — {_val(d, "customer")} ({_val(d, "nama_file")})</div>
+    <div><strong>{FORM_META[ftype]["title"]}</strong> — {_val(d, "customer")} ({_val(d, "nama_file")}) <span style="opacity:0.85; font-size:11.5px; margin-left:6px;">[F4 · 210 × 330 mm]</span></div>
     <div>
-        <button onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-        <button style="background:#334155;" onclick="window.close()">✕ Tutup</button>
+        <button onclick="window.print()">Cetak / Simpan PDF (F4)</button>
+        <button style="background:#334155;" onclick="window.close()">Tutup</button>
     </div>
 </div>
 <div class="container">
