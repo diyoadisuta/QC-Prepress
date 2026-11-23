@@ -3218,3 +3218,18 @@ async function submitNewTemplate() {
     showToast(err.message, 'error');
   }
 }
+
+function openGuideModal(section = 'quickstart') {
+  switchGuideSection(section);
+  document.getElementById('guideModal')?.classList.add('open');
+  refreshIcons();
+}
+
+function switchGuideSection(section) {
+  document.querySelectorAll('#guideNavPills .guide-pill').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.guide === section);
+  });
+  document.querySelectorAll('#guideModal .guide-section').forEach((sec) => {
+    sec.classList.toggle('active', sec.id === `guideSec_${section}`);
+  });
+}

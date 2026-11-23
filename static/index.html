@@ -7,7 +7,7 @@
   <title>PrepressQC Studio — Sistem Pemeriksaan File Artwork &amp; Checklist Otomatis</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261120a" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261123a" />
   <link rel="shortcut icon" href="../assets/LogoPP.jpg" type="image/x-icon">
   <script>
     (function () {
@@ -30,7 +30,10 @@
       <div class="login-brand-row">
         <div class="brand-logo"><i data-lucide="layers" class="lucide-inline" style="width:16px;height:16px;"></i> PrepressQC</div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <span class="badge badge-info">Divisi Prepress &amp; Design</span>
+          <button type="button" class="theme-toggle-btn" onclick="openGuideModal()" title="Buka Panduan Penggunaan Aplikasi">
+            <i data-lucide="book-open" class="lucide-inline" style="width:15px;height:15px;"></i>
+            <span>Panduan</span>
+          </button>
           <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" title="Ganti Tema Light / Dark">
             <i data-lucide="sun-moon" class="lucide-inline" style="width:15px;height:15px;"></i>
           </button>
@@ -98,6 +101,10 @@
         </button>
       </div>
 
+      <button class="btn btn-outline" onclick="openGuideModal()" title="Panduan Penggunaan Website PrepressQC">
+        <i data-lucide="book-open" class="lucide-inline" style="width:15px;height:15px;"></i>
+        <span>Panduan</span>
+      </button>
       <button class="btn btn-outline" onclick="openTemplateModal()">
         <i data-lucide="settings" class="lucide-inline" style="width:15px;height:15px;"></i>
         <span>Template</span>
@@ -593,6 +600,252 @@
     </div>
   </div>
 
+  <!-- Modal: Interactive User Guide (Panduan Penggunaan PrepressQC Studio) -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-box" style="max-width: 920px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <i data-lucide="book-open" class="lucide-inline" style="width:18px;height:18px; color:var(--accent);"></i>
+          <span>Panduan Penggunaan PrepressQC Studio</span>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('guideModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Category Navigation Pills -->
+        <div class="guide-nav-pills" id="guideNavPills">
+          <button type="button" class="guide-pill active" data-guide="quickstart" onclick="switchGuideSection('quickstart')">
+            <i data-lucide="compass" class="lucide-inline" style="width:14px;height:14px;"></i> 1. Alur Cepat
+          </button>
+          <button type="button" class="guide-pill" data-guide="spk" onclick="switchGuideSection('spk')">
+            <i data-lucide="file-plus-2" class="lucide-inline" style="width:14px;height:14px;"></i> 2. Buat Job &amp; SPK
+          </button>
+          <button type="button" class="guide-pill" data-guide="inspector" onclick="switchGuideSection('inspector')">
+            <i data-lucide="scan-search" class="lucide-inline" style="width:14px;height:14px;"></i> 3. Inspeksi &amp; Separasi
+          </button>
+          <button type="button" class="guide-pill" data-guide="comparator" onclick="switchGuideSection('comparator')">
+            <i data-lucide="git-compare" class="lucide-inline" style="width:14px;height:14px;"></i> 4. Perbandingan Visual
+          </button>
+          <button type="button" class="guide-pill" data-guide="checklist" onclick="switchGuideSection('checklist')">
+            <i data-lucide="clipboard-check" class="lucide-inline" style="width:14px;height:14px;"></i> 5. Checklist F4 &amp; TTD
+          </button>
+          <button type="button" class="guide-pill" data-guide="approval" onclick="switchGuideSection('approval')">
+            <i data-lucide="shield-check" class="lucide-inline" style="width:14px;height:14px;"></i> 6. Approval &amp; PDF
+          </button>
+          <button type="button" class="guide-pill" data-guide="shortcuts" onclick="switchGuideSection('shortcuts')">
+            <i data-lucide="keyboard" class="lucide-inline" style="width:14px;height:14px;"></i> 7. Pintasan Cepat
+          </button>
+        </div>
+
+        <!-- Section 1: Quickstart -->
+        <div class="guide-section active" id="guideSec_quickstart">
+          <div class="guide-hero-box">
+            <strong>Selamat datang di Panduan PrepressQC Studio!</strong>
+            <p>Aplikasi ini membantu Desainer, Operator Prepress, QC, dan Kepala Prepress memeriksa file cetak secara otomatis, membandingkan antar-tahap artwork, mengisi 3 Form Checklist standar F4, hingga melakukan otorisasi siap cetak.</p>
+          </div>
+          <div class="guide-steps-grid">
+            <div class="guide-step-card">
+              <div class="guide-step-num">Langkah 1</div>
+              <strong>Buat / Pilih Job Prepress</strong>
+              <p>Klik tombol <strong>+ Job Baru</strong> di kanan atas untuk membuat job (bisa tarik otomatis dari SPK Manufacturing Order / scan foto SPK), atau klik tombol <strong>Daftar Job</strong> di kiri atas untuk memilih job yang sedang berjalan.</p>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">Langkah 2</div>
+              <strong>Unggah File 4 Tahapan</strong>
+              <p>Pada tab <strong>Inspeksi File</strong>, unggah file sesuai tahapan: <strong>File Asli (ORIG)</strong>, <strong>Artwork (AW)</strong>, <strong>One-Up (1UP)</strong>, dan <strong>Layout (Imposisi)</strong>. Sistem mendukung multi-file pada 1 tahapan.</p>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">Langkah 3</div>
+              <strong>Cek Parameter, Separasi &amp; Pin</strong>
+              <p>Sistem otomatis membaca ukuran TrimBox, Bleed, Color Space (CMYK/Spot), DPI gambar, Font, dan Overprint. Klik tombol <strong>Pelat Separasi Warna</strong> untuk memeriksa tiap pelat tinta, dan pasang <strong>Pin Masalah</strong> jika ada bagian yang harus direvisi.</p>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">Langkah 4</div>
+              <strong>Bandingkan Antar-Tahap</strong>
+              <p>Buka tab <strong>Perbandingan Visual</strong> untuk membandingkan <em>File Asli vs AW</em> atau <em>One-Up vs Layout</em> menggunakan 5 mode (Pixel Diff Otomatis, Side-by-Side, Overlay, Curtain Slider, atau Blink).</p>
+            </div>
+            <div class="guide-step-card">
+              <div class="guide-step-num">Langkah 5</div>
+              <strong>Checklist F4 &amp; Approval</strong>
+              <p>Buka tab <strong>Checklist</strong> untuk memeriksa &amp; menandatangani <strong>Checklist Awal, OneUp, dan Akhir</strong> (otomatis ukuran kertas <strong>F4 · 210 &times; 330 mm</strong>), lalu lakukan <strong>Approval 3 Tingkat</strong> hingga berstatus <em>APPROVED</em>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Buat Job & SPK -->
+        <div class="guide-section" id="guideSec_spk">
+          <div class="guide-step-card" style="margin-bottom:10px;">
+            <strong>A. Menarik Data SPK dari Manufacturing Order (MO)</strong>
+            <ol class="guide-list">
+              <li>Klik tombol <strong>+ Job Baru</strong> di pojok kanan atas navbar.</li>
+              <li>Pada kotak pencarian SPK di bagian atas modal:
+                <ul>
+                  <li>Ketik <strong>No. SPK</strong> (contoh: <code>15720</code>), <strong>No. MO</strong> (contoh: <code>WH/MO/05761</code>), atau <strong>Nama Job / Pelanggan</strong>, lalu klik <strong>Tarik SPK dari Odoo</strong>; <em>atau</em></li>
+                  <li>Klik tombol <strong>Daftar MO Odoo Terbaru</strong> untuk melihat daftar SPK terbaru, lalu klik <strong>Pilih SPK</strong>.</li>
+                </ul>
+              </li>
+              <li>Seluruh kolom spesifikasi Job (<em>Nomor Job, Nama Produk/Artwork, Customer, Ukuran Trim, Ukuran Layout, Jumlah Up, Spesifikasi Warna, Mesin &amp; Catatan</em>) serta <strong>3 Form Checklist</strong> akan terisi otomatis.</li>
+            </ol>
+          </div>
+          <div class="guide-step-card">
+            <strong>B. Scan Kertas SPK via Screenshot (Ctrl+V), Kamera, atau Upload File</strong>
+            <ol class="guide-list">
+              <li><strong>Paste Screenshot Cepat</strong>: Saat modal <strong>+ Job Baru</strong> terbuka, tekan <kbd>Ctrl</kbd> + <kbd>V</kbd> langsung dari clipboard untuk memindai gambar screenshot SPK.</li>
+              <li><strong>Kamera / File</strong>: Klik <strong>Kamera SPK</strong> untuk memotret lembar SPK fisik, atau klik <strong>Upload Foto / PDF SPK</strong> untuk memilih file dari komputer.</li>
+              <li>Setelah semua kolom terisi, klik <strong>Buat Job &amp; Jalankan Pemeriksaan</strong>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Section 3: Inspeksi File, Separasi & Pin -->
+        <div class="guide-section" id="guideSec_inspector">
+          <div class="guide-steps-grid">
+            <div class="guide-step-card">
+              <strong>1. Upload &amp; Multi-File per Tahap</strong>
+              <p>Klik tombol <strong>Unggah File</strong> pada kartu tahapan (<em>File Asli, Artwork, One-Up, Layout</em>). Anda dapat memilih <strong>lebih dari 1 file sekaligus</strong> (misalnya 3 varian One-Up). Gunakan dropdown di samping judul <em>Kanvas Inspeksi</em> untuk berpindah antar-file.</p>
+            </div>
+            <div class="guide-step-card">
+              <strong>2. Navigasi Kanvas (Zoom &amp; Geser)</strong>
+              <ul class="guide-list">
+                <li><strong>Zoom In / Out</strong>: Arahkan kursor mouse ke bagian artwork yang ingin diperbesar, lalu putar <strong>Scroll Mouse</strong> ke atas/bawah (<code>25%</code> s/d <code>600%</code>).</li>
+                <li><strong>Geser Preview (Pan)</strong>: Klik kiri tahan lalu geser mouse ke segala arah.</li>
+                <li><strong>Reset Posisi</strong>: Klik 2x (<em>Double-Click</em>) pada kanvas atau klik tombol <strong>Reset</strong>.</li>
+              </ul>
+            </div>
+            <div class="guide-step-card">
+              <strong>3. Preview Pelat Separasi Warna</strong>
+              <p>Pada baris <strong>Klik Pelat Separasi</strong> di atas kanvas (atau di panel kanan):</p>
+              <ul class="guide-list">
+                <li>Klik nama <strong>Spot Color / Pantone / Garis Pisau</strong> (mis. <em>Gold, Merah, Coklat Tua, Kuning Muda, Pisau</em>) atau pelat proses <strong>Cyan, Magenta, Yellow, Black</strong>.</li>
+                <li>Kanvas akan langsung menampilkan khusus pelat warna tersebut beserta persentase <strong>Area Tinta (%)</strong>.</li>
+                <li>Gunakan tombol <strong>Warna Tinta</strong> (simulasi warna asli) atau <strong>Film Hitam (CTP)</strong> (tampilan hitam pekat 100% seperti Adobe Acrobat / pelat CTP).</li>
+                <li>Klik <strong>Semua Warna</strong> untuk kembali ke tampilan normal.</li>
+              </ul>
+            </div>
+            <div class="guide-step-card">
+              <strong>4. Menandai Masalah dengan Pin Koordinat</strong>
+              <ol class="guide-list">
+                <li>Klik tombol <strong>+ Tandai Masalah di Kanvas</strong> di atas kanvas.</li>
+                <li>Klik tepat pada bagian teks/gambar artwork yang bermasalah.</li>
+                <li>Pilih tingkat keparahan (<em>CRITICAL, MAJOR, MINOR</em>), kategori, judul, dan instruksi perbaikan, lalu klik <strong>Simpan Pin Masalah</strong>.</li>
+                <li>Setelah direvisi oleh operator, klik tombol <strong>Tandai Selesai</strong> pada kartu Pin di panel kanan.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Perbandingan Visual -->
+        <div class="guide-section" id="guideSec_comparator">
+          <div class="guide-step-card">
+            <strong>Membandingkan Dua Tahap File (Mis. File Asli vs AW, atau One-Up vs Layout)</strong>
+            <p style="margin-top:4px;">Pilih <strong>Tahap A</strong> dan <strong>Tahap B</strong> di toolbar atas tab <strong>Perbandingan Visual</strong>, lalu gunakan salah satu dari 5 mode berikut:</p>
+            <ul class="guide-list" style="margin-top:8px;">
+              <li><strong>1. Pixel Diff Otomatis</strong>: Mendeteksi otomatis pergeseran teks/elemen atau memverifikasi jumlah slot imposisi (N-Up) pada Layout. Setiap area perbedaan dapat langsung diubah menjadi Pin Masalah dengan klik <strong>Jadikan Pin Masalah</strong>.</li>
+              <li><strong>2. Side-by-Side</strong>: Menampilkan Tahap A dan Tahap B berdampingan kiri-kanan.</li>
+              <li><strong>3. Overlay / Onion Skin</strong>: Menumpuk Tahap B di atas Tahap A dengan pengatur transparansi dan <em>Blend Mode</em> (pilih <strong>Difference</strong> agar bagian yang 100% identik tampak hitam pekat dan bagian yang berubah langsung menyala).</li>
+              <li><strong>4. Curtain Slider</strong>: Geser tirai pembatas ke kiri/kanan untuk menyapu perbandingan secara presisi.</li>
+              <li><strong>5. Blink Comparator</strong>: Mengedipkan Tahap A dan Tahap B secara bergantian di posisi yang sama sehingga mata langsung menangkap pergeseran sekecil 0.1 mm.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Section 5: Checklist F4 & TTD -->
+        <div class="guide-section" id="guideSec_checklist">
+          <div class="guide-step-card">
+            <strong>Mengisi, Menandatangani &amp; Mencetak 3 Form Checklist Resmi (Ukuran F4)</strong>
+            <ol class="guide-list" style="margin-top:6px;">
+              <li>Buka tab <strong>Checklist</strong> di navbar atas, lalu pilih salah satu dari 3 formulir resmi Divisi Design:
+                <ul>
+                  <li><strong>1. Checklist Awal</strong> (Pemeriksaan file asli/desain awal)</li>
+                  <li><strong>2. Checklist OneUp</strong> (Pemeriksaan master 1-Up, pisau pond, &amp; multi-preview otomatis)</li>
+                  <li><strong>3. Checklist Akhir</strong> (Pemeriksaan final File Desain, Diecut, Pre Press Imposisi, Mesin &amp; Finishing)</li>
+                </ul>
+              </li>
+              <li><strong>Nama File &amp; Auto-Fill</strong>: Baris <em>Nama File</em> di bagian atas checklist otomatis mengambil dari <strong>Nama Produk / Artwork</strong> saat Job dibuat, sedangkan parameter teknis &amp; gambar preview otomatis terisi dari file tahapan yang di-upload.</li>
+              <li><strong>Edit &amp; Simpan</strong>: Anda tetap dapat mencentang checkbox atau mengisi catatan secara manual. Klik <strong>Simpan Form</strong> untuk menyimpan perubahan.</li>
+              <li><strong>Tanda Tangan Digital</strong>: Klik tombol <strong>Tanda Tangan</strong> pada kotak <strong>DESAINER</strong> atau <strong>REVIEWER</strong> di bagian bawah lembar untuk membubuhkan nama, jabatan, dan waktu tanda tangan.</li>
+              <li><strong>Cetak / Print Kertas F4 (210 &times; 330 mm)</strong>: Klik tombol hijau <strong>Cetak / Print F4</strong>. Halaman cetak sudah diatur otomatis ke ukuran kertas <strong>F4 (210 &times; 330 mm)</strong>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Section 6: Approval & Laporan PDF -->
+        <div class="guide-section" id="guideSec_approval">
+          <div class="guide-steps-grid">
+            <div class="guide-step-card">
+              <strong>1. Otorisasi Approval 3 Tingkat</strong>
+              <p>Pada tab <strong>Approval</strong>, terdapat 3 tahap tanda tangan otorisasi berurutan:</p>
+              <ol class="guide-list">
+                <li><strong>Tahap 1 — Operator Prepress</strong></li>
+                <li><strong>Tahap 2 — QC Prepress Inspector</strong></li>
+                <li><strong>Tahap 3 — Kepala / Supervisor Prepress</strong></li>
+              </ol>
+              <p style="margin-top:6px;">Isi catatan bila diperlukan, lalu klik <strong>Approve (ACC)</strong>, <strong>ACC + Catatan</strong>, atau <strong>Tolak / Revisi</strong>. Sistem otomatis menghasilkan kode verifikasi digital SHA-256.</p>
+            </div>
+            <div class="guide-step-card">
+              <strong>2. Laporan Sertifikat QC PDF &amp; Riwayat Audit</strong>
+              <ul class="guide-list">
+                <li>Klik tombol <strong>Laporan PDF</strong> di banner Job atau <strong>Download Sertifikat QC PDF Resmi</strong> di tab Approval untuk mengunduh laporan PDF lengkap.</li>
+                <li>Buka tab <strong>Riwayat</strong> di navbar atas untuk melihat jejak waktu (<em>Audit Trail</em>) seluruh aktivitas upload, scan SPK, pin masalah, checklist, dan approval.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 7: Pintasan Cepat -->
+        <div class="guide-section" id="guideSec_shortcuts">
+          <div class="guide-step-card">
+            <strong>Daftar Pintasan Mouse &amp; Keyboard (Shortcuts)</strong>
+            <table class="guide-kbd-table" style="margin-top:10px;">
+              <thead>
+                <tr>
+                  <th>Pintasan / Aksi</th>
+                  <th>Fungsi di Aplikasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Scroll Mouse</strong> (di Kanvas Inspeksi)</td>
+                  <td>Zoom In / Zoom Out (<code>25%</code> – <code>600%</code>) tepat ke arah posisi kursor mouse.</td>
+                </tr>
+                <tr>
+                  <td><strong>Klik Kiri Tahan + Geser</strong> (di Kanvas)</td>
+                  <td>Menggeser posisi preview artwork (<em>Pan</em>) ke segala arah dengan mulus.</td>
+                </tr>
+                <tr>
+                  <td><strong>Klik Tengah (Middle-Click) + Geser</strong></td>
+                  <td>Menggeser kanvas saat <em>Mode Tandai Masalah (Pin)</em> sedang aktif.</td>
+                </tr>
+                <tr>
+                  <td><strong>Double-Click</strong> (di Kanvas Inspeksi)</td>
+                  <td>Reset Zoom dan mengembalikan posisi artwork ke tengah (<code>100%</code>).</td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd> + <kbd>V</kbd> (di Modal Job Baru)</td>
+                  <td>Paste gambar screenshot SPK langsung dari clipboard untuk auto-fill.</td>
+                </tr>
+                <tr>
+                  <td><kbd>Esc</kbd></td>
+                  <td>Menutup <em>Hidden Sidebar Drawer</em> Daftar Job.</td>
+                </tr>
+                <tr>
+                  <td>Tombol <strong>Daftar Job</strong> (Kiri Atas)</td>
+                  <td>Membuka / menutup <em>slide-over drawer</em> daftar antrean Job Prepress.</td>
+                </tr>
+                <tr>
+                  <td>Tombol <strong>Dark / Light</strong> (Kanan Atas)</td>
+                  <td>Mengganti tema tampilan antara <em>Light Mode</em> dan <em>Dark Mode</em>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal('guideModal')">Mengerti &amp; Tutup Panduan</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Hidden File Input for Stage Upload -->
   <input type="file" id="hiddenStageFileInput" style="display:none;"
     accept=".pdf,.ai,.psd,.cdr,.png,.jpg,.jpeg,.tif,.tiff,.webp,.bmp" onchange="handleStageFileSelected(event)" multiple />
@@ -600,7 +853,7 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <script src="/static/app.js?v=20261120a"></script>
+  <script src="/static/app.js?v=20261123a"></script>
 </body>
 
 </html>
