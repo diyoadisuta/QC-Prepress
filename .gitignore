@@ -8,6 +8,7 @@ env/
 .env
 .env.*
 !.env.example
+frontend/node_modules/
 uploads/
 qc_prepress.db
 *.db-journal

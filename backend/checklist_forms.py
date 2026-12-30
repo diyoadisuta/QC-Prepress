@@ -99,14 +99,35 @@ def build_autofill_data(conn: sqlite3.Connection, job_id: int, form_type: str) -
     comp_row = cur.fetchone()
     matched_nup = comp_row["matched_nup_count"] if comp_row and comp_row["matched_nup_count"] else job.get("expected_nup", 4)
 
-    # Determine customer file format flags
-    cust_filename = (customer_source_file or {}).get("filename", "").lower()
-    cust_fmt_family = ((customer_source_file or {}).get("inspection", {}).get("format_family") or "").lower()
-    fmt_corel = cust_filename.endswith(".cdr") or "corel" in cust_fmt_family
-    fmt_psd = cust_filename.endswith(".psd") or "photoshop" in cust_fmt_family
-    fmt_pdf = cust_filename.endswith(".pdf") or "pdf" in cust_fmt_family
-    fmt_ai = cust_filename.endswith((".ai", ".eps")) or "illustrator" in cust_fmt_family
-    fmt_jpeg = cust_filename.endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff"))
+    # Fetch all job files to support multi-file preview on AWAL (ORIGINAL/AW) and ONEUP
+    cur.execute(
+        "SELECT * FROM job_files WHERE job_id = ? ORDER BY version ASC, id ASC",
+        (job_id,),
+    )
+    all_job_files = [dict(r) for r in cur.fetchall()]
+    all_orig_files = [f for f in all_job_files if f["stage"] == "ORIGINAL"]
+    all_aw_files = [f for f in all_job_files if f["stage"] == "AW"]
+    all_oneup_files = [f for f in all_job_files if f["stage"] == "ONEUP"]
+
+    # Determine customer file format flags (aggregate across all ORIGINAL files if multi-file)
+    fmt_sources = all_orig_files if all_orig_files else ([customer_source_file] if customer_source_file else [])
+    fmt_corel = False
+    fmt_psd = False
+    fmt_pdf = False
+    fmt_ai = False
+    fmt_jpeg = False
+    for sf in fmt_sources:
+        fn_low = (sf.get("filename") or "").lower()
+        try:
+            sf_insp = sf.get("inspection") or json.loads(sf.get("inspection_json") or "{}")
+        except Exception:
+            sf_insp = {}
+        fam_low = (sf_insp.get("format_family") or "").lower()
+        fmt_corel = fmt_corel or fn_low.endswith(".cdr") or "corel" in fam_low
+        fmt_psd = fmt_psd or fn_low.endswith(".psd") or "photoshop" in fam_low
+        fmt_pdf = fmt_pdf or fn_low.endswith(".pdf") or "pdf" in fam_low
+        fmt_ai = fmt_ai or fn_low.endswith((".ai", ".eps")) or "illustrator" in fam_low
+        fmt_jpeg = fmt_jpeg or fn_low.endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff"))
 
     # Color space flags
     color_spaces = [str(c).upper() for c in insp.get("color_spaces", [])]
@@ -129,18 +150,16 @@ def build_autofill_data(conn: sqlite3.Connection, job_id: int, form_type: str) -
     has_overprint = bool(insp.get("has_overprint", False) or oneup_insp.get("has_overprint", False))
     has_dieline = bool(oneup_insp.get("has_dieline_spot", False) or insp.get("has_dieline_spot", False))
 
-    # Fetch all job files to support multi-file preview on ONEUP (or any multi-item stage)
-    cur.execute(
-        "SELECT * FROM job_files WHERE job_id = ? ORDER BY version ASC, id ASC",
-        (job_id,),
-    )
-    all_job_files = [dict(r) for r in cur.fetchall()]
-    all_oneup_files = [f for f in all_job_files if f["stage"] == "ONEUP"]
-
-    # Preview image list
+    # Preview image list (multi-file supported for both AWAL and ONEUP)
     preview_images: List[Dict[str, Any]] = []
-    if form_type == "ONEUP" and all_oneup_files:
-        for f in all_oneup_files:
+    multi_stage_files: List[Dict[str, Any]] = []
+    if form_type == "AWAL":
+        multi_stage_files = all_orig_files or all_aw_files
+    elif form_type == "ONEUP":
+        multi_stage_files = all_oneup_files
+
+    if multi_stage_files:
+        for f in multi_stage_files:
             p_path = f.get("preview_path")
             if p_path:
                 rel_p = str(p_path).replace("\\", "/")
@@ -709,27 +728,30 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
 
     prev_img_html = ""
     if preview_list and d.get("show_preview_image", True):
+        cnt = len(preview_list)
+        max_h = "330px" if ftype == "ONEUP" else "270px"
+        max_w = "480px" if cnt == 1 else ("340px" if cnt == 2 else "260px")
+        min_w = "150px" if cnt >= 4 else "180px"
         cards_html = []
         for idx, p in enumerate(preview_list):
             p_url = html.escape(str(p.get("url") or ""))
             p_name = html.escape(str(p.get("filename") or f"File #{idx+1}"))
             cards_html.append(f"""
-            <div style="flex:1; min-width:130px; max-width:240px; text-align:center; background:#fafafa; border:1px solid #ccc; border-radius:4px; padding:6px; margin:4px; box-sizing:border-box;">
-                <div style="font-size:9.5px; font-weight:bold; color:#333; margin-bottom:4px; word-break:break-all;">Item #{idx+1}: {p_name}</div>
-                <img src="{p_url}" style="max-height:190px; max-width:100%; object-fit:contain; border:1px solid #eee; background:#fff;">
+            <div style="flex:1 1 {min_w}; min-width:{min_w}; max-width:{max_w}; text-align:center; background:#fafafa; border:1px solid #ccc; border-radius:4px; padding:6px; margin:2px; box-sizing:border-box;">
+                <div style="font-size:10px; font-weight:bold; color:#333; margin-bottom:5px; word-break:break-all;">Item #{idx+1}: {p_name}</div>
+                <img src="{p_url}" style="max-height:{max_h}; max-width:100%; object-fit:contain; border:1px solid #eee; background:#fff;">
             </div>
             """)
-        prev_img_html = f'<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:4px 0 8px;">{"".join(cards_html)}</div>'
+        prev_img_html = f'<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:4px 0 8px;">{"".join(cards_html)}</div>'
 
     if ftype == "AWAL":
         body_rows = _render_common_design_rows_html(d, include_format_customer=True, compact=False) + f"""
         <tr>
-            <td colspan="3" class="preview-box">
+            <td colspan="3" class="preview-box" style="height:auto;">
                 <div style="font-weight: bold; margin-bottom: 5px;">PREVIEW</div>
-                {prev_img_html}
-                <textarea class="textarea-notes" style="height: {75 if prev_img_html else 230}px;">{_val(d, "preview_notes")}</textarea>
-                <div class="catatan-section">
-                    <div style="font-weight: bold; margin-bottom: 5px;">CATATAN</div>
+                {prev_img_html or '<div style="height:180px;"></div>'}
+                <div style="margin-top: 10px;">
+                    <div style="font-weight: bold; margin-bottom: 4px;">CATATAN</div>
                     <textarea class="textarea-notes" style="height: 60px;">{_val(d, "catatan_notes")}</textarea>
                 </div>
             </td>
@@ -739,10 +761,9 @@ def render_printable_checklist_html(conn: sqlite3.Connection, job_id: int, form_
     elif ftype == "ONEUP":
         body_rows = f"""
         <tr>
-            <td colspan="3" class="preview-box">
+            <td colspan="3" class="preview-box" style="height:auto;">
                 <div style="font-weight: bold; margin-bottom: 5px;">PREVIEW</div>
-                {prev_img_html}
-                <textarea class="textarea-notes" style="height: {120 if prev_img_html else 375}px;">{_val(d, "preview_notes")}</textarea>
+                {prev_img_html or '<div style="height:260px;"></div>'}
             </td>
         </tr>
         """ + _render_common_design_rows_html(d, include_format_customer=False, compact=False)

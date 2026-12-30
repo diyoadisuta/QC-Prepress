@@ -2009,15 +2009,22 @@ def list_all_audit_logs(limit: int = 100) -> List[Dict[str, Any]]:
     return rows
 
 
-# Mount uploads, assets, and static frontend
+# Mount uploads, assets, static legacy frontend, and React production bundle
+FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
+FRONTEND_APP_ASSETS = os.path.join(FRONTEND_DIST_DIR, "app-assets")
+os.makedirs(FRONTEND_APP_ASSETS, exist_ok=True)
+
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/app-assets", StaticFiles(directory=FRONTEND_APP_ASSETS), name="app-assets")
 
 
 @app.get("/")
 def serve_spa() -> FileResponse:
+    react_index = os.path.join(FRONTEND_DIST_DIR, "index.html")
+    target_index = react_index if os.path.isfile(react_index) else os.path.join(STATIC_DIR, "index.html")
     return FileResponse(
-        os.path.join(STATIC_DIR, "index.html"),
+        target_index,
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
     )

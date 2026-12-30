@@ -45,6 +45,28 @@ def _parse_cm_dimensions_to_mm(raw_str: str, default_w: float, default_h: float)
     return default_w, default_h
 
 
+def _format_all_dimensions_to_mm(raw_str: str, default_w: float, default_h: float) -> str:
+    """
+    Formats all dimensions in an Odoo dimension string to mm (preserving 3D P x L x T
+    such as '5.05 x 2 x 9.25 cm' -> '50.5 x 20 x 92.5').
+    """
+    def _clean_num(v: float) -> str:
+        r = round(v, 1)
+        return str(int(r)) if r == int(r) else str(r)
+
+    if not raw_str:
+        return f"{_clean_num(default_w)} x {_clean_num(default_h)}"
+    s = str(raw_str).strip()
+    nums = [
+        float(x.replace(",", "."))
+        for x in re.findall(r"\d+(?:[.,]\d+)?", s)
+    ]
+    if not nums:
+        return f"{_clean_num(default_w)} x {_clean_num(default_h)}"
+    mult = 10.0 if max(nums) <= 150.0 else 1.0
+    return " x ".join(_clean_num(n * mult) for n in nums)
+
+
 def _connect_odoo(
     url: Optional[str] = None,
     db: Optional[str] = None,
@@ -261,6 +283,8 @@ def map_odoo_mo_to_spk_payload(
     uk_potong_raw = str(bom.get("ukuran_potong") or "").strip()
     target_w, target_h = _parse_cm_dimensions_to_mm(uk_jadi_raw, 120.0, 180.0)
     layout_w, layout_h = _parse_cm_dimensions_to_mm(uk_potong_raw, 530.0, 740.0)
+    dimensi_produk_mm = _format_all_dimensions_to_mm(uk_jadi_raw, target_w, target_h)
+    ukuran_kertas_mm = _format_all_dimensions_to_mm(uk_potong_raw, layout_w, layout_h)
 
     kertas_plano = (
         _clean_m2o_name(bom.get("jenis_kertas"))
@@ -509,6 +533,8 @@ def map_odoo_mo_to_spk_payload(
         "ukuran_terbentang_mm": f"{_fmt_dim(target_w)} x {_fmt_dim(target_h)}",
         "ukuran_dimensi_jadi_mm": f"{_fmt_dim(target_w)} x {_fmt_dim(target_h)}",
         "uk_potong_kertas_mm": f"{_fmt_dim(layout_w)} x {_fmt_dim(layout_h)}",
+        "ukuran_dimensi_jadi_mm": dimensi_produk_mm,
+        "uk_potong_kertas_mm": ukuran_kertas_mm,
         "jumlah_up_druk": str(expected_nup),
         "muka_1": muka_count == 1,
         "muka_2": muka_count > 1,
